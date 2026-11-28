@@ -6,6 +6,10 @@ def test_health_ok(client):
     assert body["gemini_api_key_configured"] is False
 
 
+def test_health_reports_database_ok(client):
+    assert client.get("/api/health").get_json()["database"] == "ok"
+
+
 def test_health_never_exposes_api_key(app):
     app.config["GEMINI_API_KEY"] = "super-secret-key"
     res = app.test_client().get("/api/health")
