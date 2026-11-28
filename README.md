@@ -1,35 +1,46 @@
-# Kaboom AI take-home: [problem ID and title]
+# Kaboom AI Take-Home — Problem 3.3
 
-- **Name:**
-- **College and roll number:**
-- **Problem:** [for example, 2.1 Order form terms extraction and account linking]
+- **Name:** Nisarg Wath
+- **College:** COEP Technological University
+- **Roll Number:** 642403014
+- **Problem Statement:** 3.3 — Post-event follow-up drafts
 
-## Demo video
+## Demo Video
 
-[Link to your 2 to 3 minute screen recording with your voice]
+[Add link after the project is completed]
 
-## Setup
+## Project Overview
 
-[Steps to run this from a fresh clone]
+[Add after finalizing the project]
 
-## How to run the demo
+## Setup and Installation
 
-## How to run the evaluation set and your results
+[Add after finalizing the project setup]
+
+## How to Run
+
+[Add after implementation]
+
+## Evaluation and Results
+
+[Add after testing]
 
 ## Architecture
 
-[A few lines]
+[Add after finalizing the architecture]
 
-## Assumptions
+## Assumptions and Design Decisions
 
-## Key design decisions and trade-offs
+[Add during implementation]
 
-## Synthetic data
+## Synthetic Data
 
-[What is in data/ and how you generated it]
+[Add details after creating the dataset]
 
-## AI usage notes
+## AI Usage Notes
 
-[Which tools you used and for what, plus one example of where the AI was wrong and how you caught it]
+[Add after implementation]
 
-## Known limitations and what you would build next
+## Limitations and Future Improvements
+
+[Add at the end]
