@@ -30,10 +30,11 @@ CREATE TABLE IF NOT EXISTS opportunities (
     stage                TEXT,
     product_interest     TEXT,
     value_amount         REAL CHECK (value_amount IS NULL OR value_amount >= 0),
+    currency             TEXT CHECK (currency IS NULL OR currency IN ('INR', 'USD')),
     expected_close_date  TEXT,
-    created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    CHECK (value_amount IS NULL OR currency IS NOT NULL)
 );
-
 -- ---------- Workflow side (written by the pipeline) ----------
 
 CREATE TABLE IF NOT EXISTS event_sessions (

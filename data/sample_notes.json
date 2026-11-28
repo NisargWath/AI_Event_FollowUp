@@ -1,0 +1,43 @@
+{
+  "events": [
+    {"key": "techexpo_2026", "name": "TechExpo India 2026", "event_date": "2026-09-10", "location": "Pune"},
+    {"key": "connect_summit_2026", "name": "Industry Connect Summit 2026", "event_date": "2026-10-22", "location": "Mumbai"}
+  ],
+  "notes": [
+    {"id": "N01", "event_key": "techexpo_2026", "source_type": "typed", "text": "Met Rahul Mehta (Northwind Logistics) at booth. Wants fleet telematics demo for Pune depot. Promised to send demo slots by Friday. Very keen, wants to close this qtr."},
+    {"id": "N02", "event_key": "techexpo_2026", "source_type": "typed", "text": "Aditi Nair - Cobalt Fintech CTO. asked about fraud analytics API integration. said id email integration docs. no date discussed"},
+    {"id": "N03", "event_key": "techexpo_2026", "source_type": "typed", "text": "Anjali Verma (Helio Grid) stopped by - asked abt safety analytics for field techs."},
+    {"id": "N04", "event_key": "techexpo_2026", "source_type": "typed", "text": "Dr Meera Joshi, Orchid Health Diagnostics - interested in lab scheduling sys. wants pricing breakdown. told her ill share proposal draft. mentioned board meeting next month"},
+    {"id": "N05", "event_key": "techexpo_2026", "source_type": "typed", "text": "Harish Patil GreenFurrow founder - crop advisory demo went v well. promised case study pdf + intro to our agronomy team by 15 Dec. hot lead!!"},
+    {"id": "N06", "event_key": "techexpo_2026", "source_type": "typed", "text": "Ishaan Banerjee (Lumen Learning Labs) wants learning analytics dashboard demo. Will send demo link by Monday."},
+    {"id": "N07", "event_key": "techexpo_2026", "source_type": "typed", "text": "Suresh Iyer, Bluepeak maintenance lead. predictive maintenance not a priority this yr, already has vendor. no follow up needed."},
+    {"id": "N08", "event_key": "techexpo_2026", "source_type": "typed", "text": "Sandy - wants quote for asset tracker. ping him Monday."},
+    {"id": "N09", "event_key": "techexpo_2026", "source_type": "typed", "text": "Anjali again (later) - wants incident reporting feature included. I'll check with product and revert."},
+    {"id": "N10", "event_key": "techexpo_2026", "source_type": "typed", "text": "Priya Shah (Helio Grid) asked about technician safety analytics. Send overview by end of week."},
+    {"id": "N11", "event_key": "techexpo_2026", "source_type": "typed", "text": "Faisal Khan, Orchid Health - interested in lab scheduling. Says budget approved."},
+    {"id": "N12", "event_key": "techexpo_2026", "source_type": "typed", "text": "Preya Shaw from Northwnd - fleet manager. wants onsite visit next quarter. will arrange."},
+    {"id": "N13", "event_key": "techexpo_2026", "source_type": "typed", "text": "voice memo: promised Ishaan the demo link on Thursday. also he asked abt student data privacy"},
+    {"id": "N14", "event_key": "techexpo_2026", "source_type": "typed", "text": "Karan Malhotr - Cobalt Fintch PM. wants API sandbox. I'll email sandbox access details tomorrow."},
+    {"id": "N15", "event_key": "techexpo_2026", "source_type": "typed", "text": "Rob (HelioGrid) - field ops director. wants mobile app demo for his techs. promised walkthrough video this week."},
+    {"id": "N16", "event_key": "techexpo_2026", "source_type": "typed", "text": "Anjali V: needs pilot proposal before 20 Dec for budget cycle. send proposal."},
+    {"id": "N17", "event_key": "techexpo_2026", "source_type": "typed", "text": "Faisal Khan Orchid - budget NOT approved yet, waiting on finance. dont push."},
+    {"id": "N18", "event_key": "techexpo_2026", "source_type": "typed", "text": "Ishaan prefers email over phone."},
+    {"id": "N19", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Rahul Mehta - call him next week about the dashboard."},
+    {"id": "N20", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Kavi from Saffron Retail - just browsing, no budget this year. said no need to follow up."},
+    {"id": "N21", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Rohan Sethi (Tessera Telecom) said budget around 35k USD for inspection automation. Will send quote."},
+    {"id": "N22", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Vikram Rao, Cobalt Fintech - procurement portal discussion. send brochure."},
+    {"id": "N23", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Pooja Jadhav GreenFurrow agronomy lead - wants to see crop advisory demo."},
+    {"id": "N24", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Ankit Sharma, Tessera Telecom - asked about procurement portal. send overview."},
+    {"id": "N25", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Manny from Ironvale - site safety monitoring, wants pilot at Ahmedabad site."},
+    {"id": "N26", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Met Dinesh Pawar, CTO at Zenith Cloud. Wants to partner on resale. Send partner deck."},
+    {"id": "N27", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Tanvi Desai (Orchid lab coordinator) asked for sample report format."},
+    {"id": "N28", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Rohan Sethi Tessera - budget is 50k USD actually, per his email. Quote to follow."},
+    {"id": "N29", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Arjun Bhatia (Saffron Retail) - already signed w/ competitor, not interested. No follow-up."},
+    {"id": "N30", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Amit Choudhary, independent consultant - referred 2 clients, wants partnership terms. Will send."},
+    {"id": "N31", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Pooja J (GreenFurrow): evaluating vendors, wants sample data schema by 5 Dec. Send it."},
+    {"id": "N32", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Manish Agarwal (Ironvale) - 2 week pilot OK in principle. I'll send pilot scope doc."},
+    {"id": "N33", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Tanvi - needs sample report by Friday. dont have her email, ask her."},
+    {"id": "N34", "event_key": "connect_summit_2026", "source_type": "typed", "text": "Amit C - no rush, just keep in touch."}
+  ]
+}
+
