@@ -8,3 +8,24 @@ venv/
 node_modules/
 .DS_Store
 .gitignore
+
+# Secrets
+.env
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local database and uploads
+*.db
+*.sqlite3
+uploads/*
+!uploads/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
