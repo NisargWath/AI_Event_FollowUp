@@ -84,7 +84,10 @@ def list_events(conn) -> list[dict]:
 # ---------- notes ----------
 
 def get_note(conn, note_id: int) -> dict:
-    return dict(conn.execute("SELECT * FROM event_notes WHERE id = ?", (note_id,)).fetchone())
+    row = conn.execute("SELECT * FROM event_notes WHERE id = ?", (note_id,)).fetchone()
+    if row is None:
+        raise ApiError(f"Note {note_id} not found.", 404)
+    return dict(row)
 
 
 def _prepare_notes(texts, prefix: str = "") -> list[tuple[str, str]]:

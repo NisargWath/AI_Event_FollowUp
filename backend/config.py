@@ -14,6 +14,11 @@ def _resolve_path(value: str) -> str:
     return str(path if path.is_absolute() else BASE_DIR / path)
 
 
+def _optional_float(name: str):
+    raw = os.getenv(name, "").strip()
+    return float(raw) if raw else None
+
+
 class Config:
     APP_NAME = "AI Post-Event Follow-Up Assistant"
     APP_VERSION = "0.1.0"
@@ -23,9 +28,13 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret")
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
-    # Gemini (used from Milestone 4)
+    # Gemini
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))
+    GEMINI_MAX_ATTEMPTS = int(os.getenv("GEMINI_MAX_ATTEMPTS", "3"))
+    # Unset by default: leave the model at its recommended default temperature.
+    GEMINI_TEMPERATURE = _optional_float("GEMINI_TEMPERATURE")
 
     # Storage
     DATABASE_PATH = _resolve_path(os.getenv("DATABASE_PATH", "data/followup.db"))

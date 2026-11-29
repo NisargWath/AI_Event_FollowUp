@@ -1,4 +1,5 @@
 import io
+import json
 
 import pytest
 
@@ -55,5 +56,68 @@ def make_pdf():
         data = doc.tobytes(**save_kwargs)
         doc.close()
         return data
+
+    return _make
+
+
+class FakeGemini:
+    """Stands in for GeminiClient. Each outcome is a JSON string or an exception."""
+
+    model = "fake-model"
+
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = []
+
+    def generate_json(self, system_instruction, user_prompt, schema):
+        self.calls.append(user_prompt)
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+@pytest.fixture
+def install_gemini(app):
+    def _install(outcomes):
+        fake = FakeGemini(outcomes)
+        app.extensions["gemini"] = fake
+        return fake
+
+    return _install
+
+
+@pytest.fixture
+def extraction_json():
+    """Build a model response. Defaults are fully grounded in the note used by the tests."""
+
+    def _make(**overrides) -> str:
+        data = {
+            "person_name": "Rahul Mehta",
+            "company_name": "Northwind Logistics",
+            "role_title": None,
+            "conversation_topic": "fleet telematics demo",
+            "customer_requests": [
+                {"text": "wants a fleet telematics demo", "evidence": "Wants fleet telematics demo"}
+            ],
+            "budget_statements": [],
+            "action_items": [
+                {
+                    "description": "send demo slots",
+                    "kind": "promised_to_customer",
+                    "deadline_phrase": None,
+                    "evidence": "Promised to send demo slots",
+                }
+            ],
+            "urgency": None,
+            "urgency_evidence": None,
+            "follow_up": "yes",
+            "follow_up_evidence": None,
+            "needs_human_review": False,
+            "review_reasons": [],
+            "evidence": [{"field": "person_name", "quote": "Rahul Mehta"}],
+        }
+        data.update(overrides)
+        return json.dumps(data)
 
     return _make

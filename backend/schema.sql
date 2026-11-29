@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS extracted_records (
     id               INTEGER PRIMARY KEY,
     note_id          INTEGER NOT NULL REFERENCES event_notes(id),
     model_name       TEXT,
+    prompt_version   TEXT,
     extraction_json  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(extraction_json)),
+    raw_response     TEXT,
     status           TEXT NOT NULL DEFAULT 'valid'
                      CHECK (status IN ('valid', 'failed', 'edited')),
     error_message    TEXT,
@@ -128,5 +130,6 @@ CREATE INDEX IF NOT EXISTS idx_accounts_name       ON accounts(name);
 CREATE INDEX IF NOT EXISTS idx_opps_account        ON opportunities(account_id);
 CREATE INDEX IF NOT EXISTS idx_notes_event         ON event_notes(event_id);
 CREATE INDEX IF NOT EXISTS idx_notes_conversation  ON event_notes(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_extracted_note      ON extracted_records(note_id);
 CREATE INDEX IF NOT EXISTS idx_matches_extracted   ON crm_matches(extracted_record_id);
 CREATE INDEX IF NOT EXISTS idx_drafts_status       ON followup_drafts(status);
