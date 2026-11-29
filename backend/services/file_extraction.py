@@ -1,4 +1,4 @@
-"""Extract plain text from uploaded files: PDF, DOCX, TXT and MD.
+"""Extract plain text from uploaded files: PDF, DOCX, TXT, MD and images (OCR).
 
 Files are processed in memory and never written to disk. Content is checked
 against the extension, not just trusted from the file name.
@@ -15,6 +15,7 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 from ..errors import ApiError
+from . import ocr_service
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,21 @@ MAX_PDF_PAGES = 50
 MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 
 # extension -> source_type stored in event_notes
-SUPPORTED = {".txt": "typed", ".md": "typed", ".pdf": "pdf", ".docx": "docx"}
+SUPPORTED = {
+    ".txt": "typed",
+    ".md": "typed",
+    ".pdf": "pdf",
+    ".docx": "docx",
+    ".png": "image",
+    ".jpg": "image",
+    ".jpeg": "image",
+}
+
+_IMAGE_MAGIC = {
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+}
 
 
 @dataclass
@@ -55,6 +70,8 @@ def extract_text(filename: str, data: bytes) -> ExtractedText:
         text = _read_pdf(name, data)
     elif source_type == "docx":
         text = _read_docx(name, data)
+    elif source_type == "image":
+        text = _read_image(name, data, ext)
     else:
         text = _read_text(name, data)
     return ExtractedText(text=text, source_type=source_type, filename=name)
@@ -69,6 +86,23 @@ def _read_text(name: str, data: bytes) -> str:
         raise ApiError(f"{name}: text files must be UTF-8 encoded.", 422)
     if not text.strip():
         raise ApiError(f"{name}: no text found.", 422)
+    return text
+
+
+def _read_image(name: str, data: bytes, ext: str) -> str:
+    if not data.startswith(_IMAGE_MAGIC[ext]):
+        raise ApiError(f"{name}: file content is not a valid {ext.lstrip('.').upper()} image.", 422)
+    try:
+        text = ocr_service.read_image_text(data)
+    except ocr_service.OcrUnavailableError as exc:
+        raise ApiError(f"{name}: {exc}", 503)
+    except ocr_service.ImageTooLargeError as exc:
+        raise ApiError(f"{name}: {exc}", 422)
+    except Exception:
+        logger.exception("OCR failed for %s", name)
+        raise ApiError(f"{name}: could not read text from this image.", 422)
+    if not text.strip():
+        raise ApiError(f"{name}: no text detected in the image.", 422)
     return text
 
 
