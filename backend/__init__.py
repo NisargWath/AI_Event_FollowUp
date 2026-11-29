@@ -8,6 +8,7 @@ from .errors import register_error_handlers
 from .logging_config import configure_logging
 from .routes.extraction import extraction_bp
 from .routes.health import health_bp
+from .routes.matching import matching_bp
 from .routes.notes import notes_bp
 from .services.gemini_client import GeminiClient
 
@@ -39,6 +40,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(health_bp)
     app.register_blueprint(notes_bp)
     app.register_blueprint(extraction_bp)
+    app.register_blueprint(matching_bp)
 
     app.logger.info("%s v%s started", app.config["APP_NAME"], app.config["APP_VERSION"])
     return app

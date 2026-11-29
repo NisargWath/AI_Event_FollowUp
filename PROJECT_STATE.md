@@ -11,8 +11,8 @@
 - **Architecture:** Flask app factory (backend/), thin routes, business logic in service modules added per milestone.
 
 ## Development Status
-- **Completed milestones:** M1 Backend Foundation; M2 Database and Synthetic CRM; M3 Note Ingestion and Preprocessing; M4 Gemini Structured Extraction
-- **Current milestone:** M5 CRM matching (not started)
+- **Completed milestones:** M1 Backend Foundation; M2 Database and Synthetic CRM; M3 Note Ingestion and Preprocessing; M4 Gemini Structured Extraction; M5 CRM Matching
+- **Current milestone:** M6 Conversation grouping and deduplication (not started)
 - **Working features:**
   - GET /api/health (reports database status, whether a Gemini key is set, never the key)
   - JSON error handling, centralized config and logging
@@ -22,6 +22,7 @@
   - Sample notes loader: python -m backend.load_samples
   - File uploads: POST /api/events/<id>/uploads (multipart field 'file', repeatable; .txt, .md, .pdf, .docx, and .png/.jpg/.jpeg via optional OCR)
   - Extraction: POST /api/notes/<id>/extract[?force=1], GET /api/notes/<id>/extraction, POST /api/events/<id>/extract[?force=1]
+  - CRM matching: POST/GET /api/notes/<id>/match, POST /api/events/<id>/match (deterministic, no LLM)
 - **Not yet implemented:** M5 through M12 (CRM matching, grouping, drafts, priority engine, review workflow, evaluation, frontend, README/demo)
 
 ## Repository Structure
@@ -45,6 +46,9 @@
 - backend/services/extraction_service.py: note -> Gemini -> validate -> verify -> store
 - backend/routes/extraction.py: extraction endpoints
 - backend/check_gemini.py: connectivity check (python -m backend.check_gemini [model])
+- backend/services/crm_matcher.py: pure matching rules (RapidFuzz), thresholds as constants
+- backend/services/matching_service.py: loads CRM, matches the latest extraction, stores crm_matches
+- backend/routes/matching.py: matching endpoints
 - data/crm_seed.json: 10 accounts, 28 contacts, 15 opportunities (fictional)
 - data/sample_notes.json: 34 notes, 2 events (pipeline inputs)
 - eval/expected_labels.json: answer key (note matches, 24 conversations); never shown to the pipeline
@@ -73,19 +77,24 @@
 - Action items carry kind (promised_to_customer / internal_todo / customer_to_do) so drafts only state promises that were made to the customer.
 - Failure handling: retries for 429/5xx/timeouts with backoff; one retry on unusable output; failed attempts stored with status 'failed'; batch stops early on persistent rate limit; existing valid record reused unless ?force=1. raw_response stored for every extraction (used in M10 to measure dropped claims).
 - Temperature unset by default (GEMINI_TEMPERATURE optional); free-tier quota assumed, so calls are sequential.
+- Matching: confidence = name score x company factor. Name: exact 1.00, alias 0.90, first name + last initial 0.85, first name only 0.75, fuzzy 0.85 x similarity (RapidFuzz ratio >= 75). Company: exact 1.00, token rule 0.95 (every word fuzzy >= 85 and the first word must match), none named 0.90, unknown company 0.60, conflicting known account 0.35.
+- auto_matched needs confidence >= 0.75, a margin >= 0.15 over the runner-up, and the conflict guard clear (never auto-match a non-exact name when the exact name exists at another company). Otherwise needs_review (contact_id left NULL, candidates stored); no name evidence -> no_match (account kept if the company matches). Thresholds were fixed before the evaluation; any change after M10 must be disclosed in the README.
+- Fuzzy floor is 75, not 85: measured 'Preya Shaw' vs 'Priya Shah' = 80.0, unrelated names <= 45.5. 'Cobalt Fintech' is not a CRM alias; it only matches through the token rule.
+- crm_matches.candidates_json holds an object {decision_reason, company_account_id, candidates}. A confirmed match is never overwritten on re-match. Matching a note uses its latest usable extraction only.
+- Labels changed in M5: N09, N13, N18, N33 (first name only, no company) moved from auto_matched to needs_review (score 0.675 < 0.75); conversation labels unchanged; test_seed consistency test now treats a weak note as resolved when a confident note in the same conversation names the same contact (M6 implements that resolution).
 - Open decision for M7: whether drafts may quote CRM opportunity values (current lean: no, only the rep decides to state a number).
 
 ## Current Progress
-- Latest session: M4 Gemini structured extraction.
+- Latest session: M5 CRM matching.
 - Commits: a567581 (M1), 4267173 (M2 schema), 99f4f36 (M2 seed data). All pushed.
-- Tests executed: pytest: 156 passed, 2 skipped (real OCR and live Gemini tests need opt-in env vars); live smoke test (RUN_GEMINI_TESTS=1): passed on 3 real notes (promise with deadline, clipped deadline stays null, explicit no-follow-up detected)
+- Tests executed: pytest: 245 passed, 2 skipped (real OCR and live Gemini tests need opt-in env vars); live smoke test (RUN_GEMINI_TESTS=1): passed on 3 real notes (promise with deadline, clipped deadline stays null, explicit no-follow-up detected)
 - Dataset counts: 24 conversations, 8 multi-note, 10 need human review, 3 no-follow-up, 3 with contradictions.
 - Known gaps: misspelled-name notes 2 (planned 3); unknown-contact notes 2 (planned 3). Can add in M10.
 - Known bugs: none known.
 
 ## Next Steps
-- **Next milestone:** M5 CRM matching (exact, normalized, alias, fuzzy with RapidFuzz; confidence and review routing)
-- **First task on resume:** read this file, run git status, run python -m pytest, then start M5. Needs GEMINI_API_KEY in the local .env (never committed) only for extraction.
+- **Next milestone:** M6 Conversation grouping (group notes of one conversation, resolve weak matches from conversation context, detect contradictions)
+- **First task on resume:** read this file, run git status, run python -m pytest, then start M6. A GEMINI_API_KEY in the local .env (never committed) is needed only to run extraction.
 - **Commands:**
   - source venv/bin/activate
   - python -m pytest -v

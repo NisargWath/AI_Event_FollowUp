@@ -189,9 +189,34 @@ def test_priority_tiers_are_valid_and_all_present():
     assert tiers == {"high", "medium", "low", "none"}
 
 
+
 def test_review_flag_is_consistent_with_matches_and_conflicts():
+    """A conversation needs human review when it has a conflict, or an unresolved
+    uncertain match that is not confirmed by another note for the same contact."""
     labels = load(LABELS_PATH)
+
     for key, conv in labels["conversations"].items():
-        any_unsure = any(labels["notes"][n]["match_status"] != "auto_matched" for n in conv["notes"])
-        if any_unsure or conv["has_conflict"]:
-            assert conv["needs_human_review"], key
+        notes = {
+            n: labels["notes"][n]
+            for n in conv["notes"]
+        }
+
+        confident = {
+            m["contact_id"]
+            for m in notes.values()
+            if m["match_status"] == "auto_matched"
+            and m["contact_id"] is not None
+        }
+
+        unresolved = [
+            n for n, m in notes.items()
+            if m["match_status"] != "auto_matched"
+            and (
+                m["contact_id"] is None
+                or m["contact_id"] not in confident
+            )
+        ]
+
+        should_review = bool(unresolved) or conv["has_conflict"]
+
+        assert conv["needs_human_review"] == should_review, key
