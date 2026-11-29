@@ -57,3 +57,14 @@ def add_notes(event_id):
 @notes_bp.get("/api/events/<int:event_id>/notes")
 def list_notes(event_id):
     return jsonify(event_id=event_id, notes=note_service.list_notes(get_db(), event_id))
+
+
+@notes_bp.post("/api/events/<int:event_id>/uploads")
+def upload_files(event_id):
+    uploads = [
+        (f.filename, f.read())
+        for f in request.files.getlist("file")
+        if f and f.filename
+    ]
+    notes = note_service.ingest_files(get_db(), event_id, uploads)
+    return jsonify(event_id=event_id, count=len(notes), notes=notes), 201

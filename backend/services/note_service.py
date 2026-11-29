@@ -1,13 +1,24 @@
 """Business logic for events and notes. Routes stay thin and call these."""
 import re
+from dataclasses import dataclass
 from datetime import date
 
 from ..errors import ApiError
-from .text_utils import normalize_text
+from .file_extraction import extract_text
+from .text_utils import normalize_text, split_notes
 
 MAX_NOTE_CHARS = 20_000
 MAX_NOTES_PER_REQUEST = 100
+MAX_FILES_PER_REQUEST = 10
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+@dataclass
+class NoteBatch:
+    """Notes that share one source: typed text, or a single uploaded file."""
+    texts: list
+    source_type: str = "typed"
+    source_filename: str | None = None
 
 
 def _clean_text(value, field: str, max_len: int, required: bool):
@@ -76,38 +87,76 @@ def get_note(conn, note_id: int) -> dict:
     return dict(conn.execute("SELECT * FROM event_notes WHERE id = ?", (note_id,)).fetchone())
 
 
-def add_notes(conn, event_id: int, texts, source_type: str = "typed",
-              source_filename: str | None = None) -> list[dict]:
-    """Validate every note first, then insert all of them in one transaction."""
-    get_event(conn, event_id)  # 404 if the event does not exist
-
+def _prepare_notes(texts, prefix: str = "") -> list[tuple[str, str]]:
+    """Validate and normalize. Returns (raw, normalized) pairs, or raises."""
     if not isinstance(texts, list) or not texts:
-        raise ApiError("At least one non-empty note is required.")
+        raise ApiError(f"{prefix}At least one non-empty note is required.")
     if len(texts) > MAX_NOTES_PER_REQUEST:
-        raise ApiError(f"At most {MAX_NOTES_PER_REQUEST} notes per request.")
+        raise ApiError(f"{prefix}At most {MAX_NOTES_PER_REQUEST} notes per request.")
 
     prepared = []
     for i, raw in enumerate(texts, start=1):
         if not isinstance(raw, str):
-            raise ApiError(f"Note {i} must be a string.")
+            raise ApiError(f"{prefix}Note {i} must be a string.")
         if len(raw) > MAX_NOTE_CHARS:
-            raise ApiError(f"Note {i} exceeds {MAX_NOTE_CHARS} characters.")
+            raise ApiError(f"{prefix}Note {i} exceeds {MAX_NOTE_CHARS} characters.")
         normalized = normalize_text(raw)
         if not normalized:
-            raise ApiError(f"Note {i} is empty.")
+            raise ApiError(f"{prefix}Note {i} is empty.")
         prepared.append((raw, normalized))
+    return prepared
+
+
+def add_note_batches(conn, event_id: int, batches: list[NoteBatch]) -> list[dict]:
+    """Validate every batch first, then insert everything in one transaction."""
+    get_event(conn, event_id)  # 404 if the event does not exist
+    if not batches:
+        raise ApiError("Nothing to add.")
+
+    prepared = []
+    total = 0
+    for batch in batches:
+        prefix = f"{batch.source_filename}: " if batch.source_filename else ""
+        pairs = _prepare_notes(batch.texts, prefix)
+        total += len(pairs)
+        prepared.append((batch, pairs))
+    if total > MAX_NOTES_PER_REQUEST:
+        raise ApiError(f"At most {MAX_NOTES_PER_REQUEST} notes per request.")
 
     ids = []
     with conn:
-        for raw, normalized in prepared:
-            cur = conn.execute(
-                "INSERT INTO event_notes "
-                "(event_id, source_type, source_filename, raw_text, normalized_text) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (event_id, source_type, source_filename, raw, normalized),
-            )
-            ids.append(cur.lastrowid)
+        for batch, pairs in prepared:
+            for raw, normalized in pairs:
+                cur = conn.execute(
+                    "INSERT INTO event_notes "
+                    "(event_id, source_type, source_filename, raw_text, normalized_text) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (event_id, batch.source_type, batch.source_filename, raw, normalized),
+                )
+                ids.append(cur.lastrowid)
     return [get_note(conn, note_id) for note_id in ids]
+
+
+def add_notes(conn, event_id: int, texts, source_type: str = "typed",
+              source_filename: str | None = None) -> list[dict]:
+    return add_note_batches(conn, event_id, [NoteBatch(texts, source_type, source_filename)])
+
+
+def ingest_files(conn, event_id: int, files: list[tuple[str, bytes]]) -> list[dict]:
+    """files: list of (filename, content). All files succeed or none are saved."""
+    get_event(conn, event_id)
+    if not files:
+        raise ApiError("Attach at least one file in the 'file' form field.")
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise ApiError(f"At most {MAX_FILES_PER_REQUEST} files per request.")
+
+    batches = []
+    for filename, data in files:
+        extracted = extract_text(filename, data)
+        batches.append(
+            NoteBatch(split_notes(extracted.text), extracted.source_type, extracted.filename)
+        )
+    return add_note_batches(conn, event_id, batches)
 
 
 def list_notes(conn, event_id: int) -> list[dict]:
