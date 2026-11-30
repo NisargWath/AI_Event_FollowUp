@@ -226,3 +226,8 @@ def test_confidence_stays_between_zero_and_one():
             r = match(contact["full_name"], company)
             assert 0.0 <= r["confidence"] <= 1.0
             assert all(0.0 <= c["confidence"] <= 1.0 for c in r["candidates"])
+
+def test_tie_reason_names_the_accounts():
+    r = match("Rahul Mehta")
+    assert "Rahul Mehta at Northwind Logistics Pvt Ltd" in r["decision_reason"]
+    assert "Rahul Mehta at Cobalt Fintech Solutions" in r["decision_reason"]

@@ -46,14 +46,16 @@ CREATE TABLE IF NOT EXISTS event_sessions (
 );
 
 CREATE TABLE IF NOT EXISTS conversations (
-    id                 INTEGER PRIMARY KEY,
-    event_id           INTEGER NOT NULL REFERENCES event_sessions(id),
-    contact_id         INTEGER REFERENCES contacts(id),
-    account_id         INTEGER REFERENCES accounts(id),
-    topic              TEXT,
-    followup_required  INTEGER NOT NULL DEFAULT 1 CHECK (followup_required IN (0, 1)),
-    has_conflict       INTEGER NOT NULL DEFAULT 0 CHECK (has_conflict IN (0, 1)),
-    created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    id                  INTEGER PRIMARY KEY,
+    event_id            INTEGER NOT NULL REFERENCES event_sessions(id),
+    contact_id          INTEGER REFERENCES contacts(id),
+    account_id          INTEGER REFERENCES accounts(id),
+    topic               TEXT,
+    followup_required   INTEGER NOT NULL DEFAULT 1 CHECK (followup_required IN (0, 1)),
+    has_conflict        INTEGER NOT NULL DEFAULT 0 CHECK (has_conflict IN (0, 1)),
+    needs_human_review  INTEGER NOT NULL DEFAULT 0 CHECK (needs_human_review IN (0, 1)),
+    facts_json          TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(facts_json)),
+    created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS event_notes (
@@ -130,6 +132,7 @@ CREATE INDEX IF NOT EXISTS idx_accounts_name       ON accounts(name);
 CREATE INDEX IF NOT EXISTS idx_opps_account        ON opportunities(account_id);
 CREATE INDEX IF NOT EXISTS idx_notes_event         ON event_notes(event_id);
 CREATE INDEX IF NOT EXISTS idx_notes_conversation  ON event_notes(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_conversations_event ON conversations(event_id);
 CREATE INDEX IF NOT EXISTS idx_extracted_note      ON extracted_records(note_id);
 CREATE INDEX IF NOT EXISTS idx_matches_extracted   ON crm_matches(extracted_record_id);
 CREATE INDEX IF NOT EXISTS idx_drafts_status       ON followup_drafts(status);

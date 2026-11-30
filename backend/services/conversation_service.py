@@ -1,0 +1,124 @@
+"""Build and read conversations (one person per event) from stored extractions and matches."""
+import json
+
+from ..errors import ApiError
+from . import extraction_service, note_service
+from .conversation_builder import build_conversations
+
+
+def _lookup(conn, table: str, column: str, row_id):
+    if row_id is None:
+        return None
+    row = conn.execute(f"SELECT {column} FROM {table} WHERE id = ?", (row_id,)).fetchone()
+    return row[0] if row else None
+
+
+def _present(conn, row) -> dict:
+    return {
+        "id": row["id"],
+        "event_id": row["event_id"],
+        "contact_id": row["contact_id"],
+        "contact_name": _lookup(conn, "contacts", "full_name", row["contact_id"]),
+        "account_id": row["account_id"],
+        "account_name": _lookup(conn, "accounts", "name", row["account_id"]),
+        "topic": row["topic"],
+        "followup_required": bool(row["followup_required"]),
+        "has_conflict": bool(row["has_conflict"]),
+        "needs_human_review": bool(row["needs_human_review"]),
+        "facts": json.loads(row["facts_json"]),
+        "created_at": row["created_at"],
+    }
+
+
+def _load_notes(conn, event_id: int):
+    """Notes with a usable extraction and a CRM match, plus the ones that must be skipped."""
+    usable, skipped = [], []
+    for note in note_service.list_notes(conn, event_id):
+        extraction = extraction_service.latest_record(conn, note["id"])
+        if extraction is None or not extraction["extraction"]:
+            skipped.append({"note_id": note["id"], "reason": "no extraction"})
+            continue
+        row = conn.execute(
+            "SELECT * FROM crm_matches WHERE extracted_record_id = ? ORDER BY id DESC LIMIT 1",
+            (extraction["id"],),
+        ).fetchone()
+        if row is None:
+            skipped.append({"note_id": note["id"], "reason": "not matched yet"})
+            continue
+        payload = json.loads(row["candidates_json"])
+        usable.append({
+            "note_id": note["id"],
+            "event_id": event_id,
+            "extraction": extraction["extraction"],
+            "match": {
+                "status": row["status"],
+                "contact_id": row["contact_id"],
+                "account_id": row["account_id"],
+                "confidence": row["confidence"],
+                "decision_reason": payload.get("decision_reason") or "",
+                "candidates": payload.get("candidates", []),
+            },
+        })
+    return usable, skipped
+
+
+def list_conversations(conn, event_id: int) -> list[dict]:
+    note_service.get_event(conn, event_id)  # 404 if the event does not exist
+    rows = conn.execute(
+        "SELECT * FROM conversations WHERE event_id = ? ORDER BY id", (event_id,)
+    ).fetchall()
+    return [_present(conn, row) for row in rows]
+
+
+def get_conversation(conn, conversation_id: int) -> dict:
+    row = conn.execute("SELECT * FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+    if row is None:
+        raise ApiError(f"Conversation {conversation_id} not found.", 404)
+    return _present(conn, row)
+
+
+def build_event(conn, event_id: int) -> dict:
+    """Rebuild every conversation of an event from the current extractions and matches."""
+    note_service.get_event(conn, event_id)  # 404 if the event does not exist
+    drafts = conn.execute(
+        "SELECT COUNT(*) FROM followup_drafts d JOIN conversations c ON c.id = d.conversation_id "
+        "WHERE c.event_id = ?",
+        (event_id,),
+    ).fetchone()[0]
+    if drafts:
+        raise ApiError("This event already has drafts, so its conversations cannot be rebuilt.", 409)
+
+    usable, skipped = _load_notes(conn, event_id)
+    if not usable:
+        raise ApiError(
+            "No notes have both an extraction and a CRM match yet. Run extraction and matching first.", 409
+        )
+    built = build_conversations(usable)
+
+    with conn:
+        conn.execute("UPDATE event_notes SET conversation_id = NULL WHERE event_id = ?", (event_id,))
+        conn.execute("DELETE FROM conversations WHERE event_id = ?", (event_id,))
+        for conv in built:
+            cur = conn.execute(
+                "INSERT INTO conversations "
+                "(event_id, contact_id, account_id, topic, followup_required, has_conflict, "
+                "needs_human_review, facts_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    event_id, conv["contact_id"], conv["account_id"], conv["topic"],
+                    int(conv["followup_required"]), int(conv["has_conflict"]),
+                    int(conv["needs_human_review"]), json.dumps(conv["facts"]),
+                ),
+            )
+            marks = ",".join("?" * len(conv["note_ids"]))
+            conn.execute(
+                f"UPDATE event_notes SET conversation_id = ? WHERE id IN ({marks})",
+                [cur.lastrowid, *conv["note_ids"]],
+            )
+
+    conversations = list_conversations(conn, event_id)
+    return {
+        "event_id": event_id,
+        "count": len(conversations),
+        "skipped_notes": skipped,
+        "conversations": conversations,
+    }

@@ -6,6 +6,7 @@ from . import db
 from .config import BASE_DIR, Config
 from .errors import register_error_handlers
 from .logging_config import configure_logging
+from .routes.conversations import conversations_bp
 from .routes.extraction import extraction_bp
 from .routes.health import health_bp
 from .routes.matching import matching_bp
@@ -41,6 +42,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(notes_bp)
     app.register_blueprint(extraction_bp)
     app.register_blueprint(matching_bp)
+    app.register_blueprint(conversations_bp)
 
     app.logger.info("%s v%s started", app.config["APP_NAME"], app.config["APP_VERSION"])
     return app

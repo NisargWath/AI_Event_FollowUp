@@ -155,6 +155,12 @@ def _company_factor(contact, note_company, company_match, accounts_by_id):
 
 # ---------- decision ----------
 
+def _who(candidate: dict) -> str:
+    if candidate["account_name"]:
+        return f"{candidate['contact_name']} at {candidate['account_name']}"
+    return candidate["contact_name"]
+
+
 def match_person(person_name, company_name, accounts, contacts) -> dict:
     accounts_by_id = {a["id"]: a for a in accounts}
     note_company = (company_name or "").strip() or None
@@ -209,7 +215,7 @@ def match_person(person_name, company_name, accounts, contacts) -> dict:
         )
     if runner and top["confidence"] - runner["confidence"] < MIN_MARGIN - _EPS:
         problems.append(
-            f"{top['contact_name']} ({top['confidence']:.2f}) and {runner['contact_name']} "
+            f"{_who(top)} ({top['confidence']:.2f}) and {_who(runner)} "
             f"({runner['confidence']:.2f}) are too close to call"
         )
     # Conflict guard: never auto-match a non-exact name when the exact name exists at another company.
