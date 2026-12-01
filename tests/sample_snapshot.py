@@ -1,8 +1,10 @@
 """What the matcher and Gemini produced for the 34 sample notes (snapshot of real output,
 model gemini-3.5-flash-lite, prompt extract-v1). Used by regression tests that must not
-call the API. Only the multi-note conversations need their action items and budget
-statements; for the other notes only the follow-up status matters.
+call the API. For notes without details only the follow-up status matters.
 """
+import json
+
+from backend.config import BASE_DIR
 from backend.services.crm_matcher import match_person
 
 PAIRS = [
@@ -51,38 +53,62 @@ def _request(text):
     return {"text": text, "evidence": text}
 
 
+PROMISED, INTERNAL = "promised_to_customer", "internal_todo"
+
 DETAILS = {
+    1: dict(actions=[_action("send demo slots", PROMISED, "Friday")],
+            requests=[_request("fleet telematics demo for Pune depot")]),
+    2: dict(actions=[_action("email integration docs", PROMISED)],
+            requests=[_request("fraud analytics API integration")]),
     3: dict(requests=[_request("safety analytics for field techs")]),
-    9: dict(actions=[_action("check with product and revert", "promised_to_customer")],
-            requests=[_request("incident reporting feature included")]),
-    16: dict(actions=[_action("send proposal", "internal_todo", "before 20 Dec")],
-             requests=[_request("pilot proposal before 20 Dec")], budgets=["for budget cycle"]),
-    6: dict(actions=[_action("Send demo link", "promised_to_customer", "Monday")],
+    4: dict(actions=[_action("share proposal draft", PROMISED)], requests=[_request("wants pricing breakdown")]),
+    5: dict(actions=[_action("Send case study pdf and intro to agronomy team", PROMISED, "15 Dec")]),
+    6: dict(actions=[_action("Send demo link", PROMISED, "Monday")],
             requests=[_request("learning analytics dashboard demo")]),
-    13: dict(actions=[_action("Send the demo link to Ishaan", "promised_to_customer", "Thursday")],
-             requests=[_request("asked about student data privacy")]),
+    8: dict(actions=[_action("ping him Monday", INTERNAL, "Monday")],
+            requests=[_request("wants quote for asset tracker")]),
+    9: dict(actions=[_action("check with product and revert", PROMISED)],
+            requests=[_request("incident reporting feature included")]),
+    10: dict(actions=[_action("Send overview", INTERNAL, "end of week")],
+             requests=[_request("Asked about technician safety analytics")]),
     11: dict(requests=[_request("lab scheduling")], budgets=["budget approved"]),
+    12: dict(actions=[_action("will arrange onsite visit", INTERNAL, "next quarter")],
+             requests=[_request("wants onsite visit next quarter")]),
+    13: dict(actions=[_action("Send the demo link to Ishaan", PROMISED, "Thursday")],
+             requests=[_request("asked about student data privacy")]),
+    14: dict(actions=[_action("Email sandbox access details", PROMISED, "tomorrow")],
+             requests=[_request("Wants API sandbox")]),
+    15: dict(actions=[_action("Send walkthrough video", PROMISED, "this week")],
+             requests=[_request("Mobile app demo for his techs")]),
+    16: dict(actions=[_action("send proposal", INTERNAL, "before 20 Dec")],
+             requests=[_request("pilot proposal before 20 Dec")], budgets=["for budget cycle"]),
     17: dict(budgets=["budget NOT approved yet"]),
-    21: dict(actions=[_action("Will send quote", "promised_to_customer")],
+    19: dict(actions=[_action("call him next week about the dashboard", INTERNAL, "next week")]),
+    20: dict(budgets=["no budget this year"]),
+    21: dict(actions=[_action("Will send quote", PROMISED)],
              budgets=["budget around 35k USD for inspection automation"]),
-    28: dict(actions=[_action("Quote to follow", "internal_todo")],
-             budgets=["budget is 50k USD actually, per his email."]),
+    22: dict(actions=[_action("send brochure", INTERNAL)], requests=[_request("Send brochure")]),
     23: dict(requests=[_request("wants to see crop advisory demo")]),
-    31: dict(actions=[_action("Send sample data schema", "internal_todo", "5 Dec")],
-             requests=[_request("sample data schema")]),
+    24: dict(actions=[_action("send overview", INTERNAL)], requests=[_request("Asked about procurement portal")]),
     25: dict(requests=[_request("Wants a pilot at Ahmedabad site")]),
-    32: dict(actions=[_action("Send pilot scope doc", "promised_to_customer")]),
-    27: dict(actions=[_action("Provide sample report format", "internal_todo")],
+    26: dict(actions=[_action("Send partner deck", INTERNAL)], requests=[_request("Partner deck")]),
+    27: dict(actions=[_action("Provide sample report format", INTERNAL)],
              requests=[_request("asked for sample report format")]),
-    33: dict(actions=[_action("Send sample report by Friday", "internal_todo", "Friday"),
-                      _action("Ask Tanvi for her email", "internal_todo")],
-             requests=[_request("Needs sample report")]),
-    30: dict(actions=[_action("Will send partnership terms", "promised_to_customer")],
+    28: dict(actions=[_action("Quote to follow", INTERNAL)],
+             budgets=["budget is 50k USD actually, per his email."]),
+    30: dict(actions=[_action("Will send partnership terms", PROMISED)],
              requests=[_request("Wants partnership terms")]),
-    34: dict(actions=[_action("keep in touch", "internal_todo")]),
+    31: dict(actions=[_action("Send sample data schema", INTERNAL, "5 Dec")],
+             requests=[_request("sample data schema")]),
+    32: dict(actions=[_action("Send pilot scope doc", PROMISED)]),
+    33: dict(actions=[_action("Send sample report by Friday", INTERNAL, "Friday"),
+                      _action("Ask Tanvi for her email", INTERNAL)],
+             requests=[_request("Needs sample report")]),
+    34: dict(actions=[_action("keep in touch", INTERNAL)]),
 }
 NO_FOLLOW_UP = {7, 20, 29}
 UNCLEAR_FOLLOW_UP = {18}
+EVENTS = {1: ("TechExpo India 2026", "2026-09-10"), 2: ("Industry Connect Summit 2026", "2026-10-22")}
 
 
 def sample_notes(accounts, contacts) -> list[dict]:
@@ -108,3 +134,41 @@ def sample_notes(accounts, contacts) -> list[dict]:
             "match": match_person(person, company, accounts, contacts),
         })
     return notes
+
+
+def populate_database(conn) -> None:
+    """Insert the seed CRM, two events, the 34 notes and their extractions into an initialised database."""
+    crm = json.loads((BASE_DIR / "data" / "crm_seed.json").read_text(encoding="utf-8"))
+    for a in crm["accounts"]:
+        conn.execute(
+            "INSERT INTO accounts (id, name, aliases, industry, region) VALUES (?, ?, ?, ?, ?)",
+            (a["id"], a["name"], json.dumps(a["aliases"]), a.get("industry"), a.get("region")),
+        )
+    for k in crm["contacts"]:
+        conn.execute(
+            "INSERT INTO contacts (id, account_id, full_name, aliases, email, phone, job_title) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (k["id"], k["account_id"], k["full_name"], json.dumps(k["aliases"]),
+             k.get("email"), k.get("phone"), k.get("job_title")),
+        )
+    for o in crm.get("opportunities", []):
+        conn.execute(
+            "INSERT INTO opportunities (id, account_id, name, stage, product_interest, value_amount, "
+            "currency, expected_close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (o["id"], o["account_id"], o["name"], o["stage"], o["product_interest"],
+             o["value_amount"], o["currency"], o["expected_close_date"]),
+        )
+    for event_id, (name, date) in EVENTS.items():
+        conn.execute("INSERT INTO event_sessions (id, name, event_date) VALUES (?, ?, ?)", (event_id, name, date))
+    for note in sample_notes(crm["accounts"], crm["contacts"]):
+        conn.execute(
+            "INSERT INTO event_notes (id, event_id, source_type, raw_text, normalized_text) "
+            "VALUES (?, ?, 'typed', ?, ?)",
+            (note["note_id"], note["event_id"], f"note {note['note_id']}", f"note {note['note_id']}"),
+        )
+        conn.execute(
+            "INSERT INTO extracted_records (note_id, model_name, prompt_version, extraction_json, status) "
+            "VALUES (?, 'snapshot', 'test', ?, 'valid')",
+            (note["note_id"], json.dumps(note["extraction"])),
+        )
+    conn.commit()

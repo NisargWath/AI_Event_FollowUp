@@ -33,6 +33,14 @@ class Config:
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))
     GEMINI_MAX_ATTEMPTS = int(os.getenv("GEMINI_MAX_ATTEMPTS", "3"))
+    # Free tiers allow only a few requests per minute. Set GEMINI_MIN_INTERVAL_SECONDS
+    # (for example 4.5 for a 15-per-minute limit) so batches stay under it.
+    GEMINI_MIN_INTERVAL_SECONDS = float(os.getenv("GEMINI_MIN_INTERVAL_SECONDS", "0"))
+    GEMINI_MAX_RETRY_WAIT_SECONDS = float(os.getenv("GEMINI_MAX_RETRY_WAIT_SECONDS", "70"))
+    # Free tiers allow only a few requests per minute. Set GEMINI_MIN_INTERVAL_SECONDS
+    # (for example 4.5 for a 15-per-minute limit) so batches stay under it.
+    GEMINI_MIN_INTERVAL_SECONDS = float(os.getenv("GEMINI_MIN_INTERVAL_SECONDS", "0"))
+    GEMINI_MAX_RETRY_WAIT_SECONDS = float(os.getenv("GEMINI_MAX_RETRY_WAIT_SECONDS", "70"))
     # Unset by default: leave the model at its recommended default temperature.
     GEMINI_TEMPERATURE = _optional_float("GEMINI_TEMPERATURE")
 

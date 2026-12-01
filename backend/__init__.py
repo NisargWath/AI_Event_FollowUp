@@ -7,6 +7,7 @@ from .config import BASE_DIR, Config
 from .errors import register_error_handlers
 from .logging_config import configure_logging
 from .routes.conversations import conversations_bp
+from .routes.drafts import drafts_bp
 from .routes.extraction import extraction_bp
 from .routes.health import health_bp
 from .routes.matching import matching_bp
@@ -35,6 +36,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         timeout_seconds=app.config["GEMINI_TIMEOUT_SECONDS"],
         max_attempts=app.config["GEMINI_MAX_ATTEMPTS"],
         temperature=app.config["GEMINI_TEMPERATURE"],
+        min_interval_seconds=app.config["GEMINI_MIN_INTERVAL_SECONDS"],
+        max_retry_wait_seconds=app.config["GEMINI_MAX_RETRY_WAIT_SECONDS"],
     )
 
     register_error_handlers(app)
@@ -43,6 +46,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(extraction_bp)
     app.register_blueprint(matching_bp)
     app.register_blueprint(conversations_bp)
+    app.register_blueprint(drafts_bp)
 
     app.logger.info("%s v%s started", app.config["APP_NAME"], app.config["APP_VERSION"])
     return app
