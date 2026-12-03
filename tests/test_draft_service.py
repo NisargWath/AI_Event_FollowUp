@@ -10,7 +10,16 @@ from backend.errors import ApiError
 from backend.services import conversation_service, matching_service
 from backend.services.draft_builder import SKELETON, promise_phrase
 from backend.services.draft_prompt import PROMPT_VERSION
-from backend.services.draft_service import DraftUnavailable, generate_draft, generate_event, get_draft, list_drafts
+from backend.services.draft_service import (
+    DraftUnavailable,
+    approve_draft,
+    generate_draft,
+    generate_event,
+    get_draft,
+    list_drafts,
+    mark_draft_sent,
+    reject_draft,
+)
 from backend.services.draft_verifier import verify_body
 from backend.services.gemini_client import (
     GeminiNotConfiguredError,
@@ -311,4 +320,111 @@ def test_conversations_cannot_be_rebuilt_once_drafts_exist(conn):
     generate_draft(conn, 1, FakeGemini())
     with pytest.raises(ApiError) as exc:
         conversation_service.build_event(conn, 1)
+    assert exc.value.status_code == 409
+
+
+def test_draft_can_be_approved_and_audited(conn):
+    draft = generate_draft(conn, 4, FakeGemini())
+
+    approved = approve_draft(conn, 4, "Reviewed recipient and email content.")
+
+    assert approved["status"] == "approved"
+
+    decision = conn.execute(
+        """
+        SELECT * FROM review_decisions
+        WHERE entity_type = 'draft' AND entity_id = ?
+        ORDER BY id DESC LIMIT 1
+        """,
+        (draft["id"],),
+    ).fetchone()
+
+    assert decision["action"] == "approve"
+    assert json.loads(decision["old_value"]) == {"status": "draft"}
+    assert json.loads(decision["new_value"]) == {"status": "approved"}
+    assert decision["note"] == "Reviewed recipient and email content."
+
+
+def test_approval_is_blocked_when_review_is_required(conn):
+    draft = generate_draft(conn, 6, FakeGemini())
+
+    with pytest.raises(ApiError) as exc:
+        approve_draft(conn, 6, "Attempt approval.")
+
+    assert exc.value.status_code == 409
+    assert "cannot be approved" in exc.value.message.lower()
+    assert get_draft(conn, 6)["status"] == "draft"
+
+    decisions = conn.execute(
+        """
+        SELECT COUNT(*) FROM review_decisions
+        WHERE entity_type = 'draft' AND entity_id = ?
+          AND action = 'approve'
+        """,
+        (draft["id"],),
+    ).fetchone()[0]
+
+    assert decisions == 0
+
+
+def test_draft_can_be_rejected_and_audited(conn):
+    draft = generate_draft(conn, 4, FakeGemini())
+
+    rejected = reject_draft(conn, 4, "Recipient details need correction.")
+
+    assert rejected["status"] == "rejected"
+
+    decision = conn.execute(
+        """
+        SELECT * FROM review_decisions
+        WHERE entity_type = 'draft' AND entity_id = ?
+        ORDER BY id DESC LIMIT 1
+        """,
+        (draft["id"],),
+    ).fetchone()
+
+    assert decision["action"] == "reject"
+    assert json.loads(decision["new_value"]) == {"status": "rejected"}
+
+
+def test_approved_draft_can_be_marked_sent_without_sending_email(conn):
+    draft = generate_draft(conn, 4, FakeGemini())
+    approve_draft(conn, 4, "Approved after review.")
+
+    sent = mark_draft_sent(conn, 4, "Sent manually by the reviewer.")
+
+    assert sent["status"] == "sent"
+
+    decision = conn.execute(
+        """
+        SELECT * FROM review_decisions
+        WHERE entity_type = 'draft' AND entity_id = ?
+        ORDER BY id DESC LIMIT 1
+        """,
+        (draft["id"],),
+    ).fetchone()
+
+    assert decision["action"] == "mark_sent"
+    assert json.loads(decision["old_value"]) == {"status": "approved"}
+    assert json.loads(decision["new_value"]) == {"status": "sent"}
+
+
+def test_draft_transitions_require_notes_and_valid_status(conn):
+    generate_draft(conn, 4, FakeGemini())
+
+    with pytest.raises(ApiError) as exc:
+        approve_draft(conn, 4, " ")
+
+    assert exc.value.status_code == 400
+
+    with pytest.raises(ApiError) as exc:
+        mark_draft_sent(conn, 4, "Cannot send before approval.")
+
+    assert exc.value.status_code == 409
+
+    approve_draft(conn, 4, "Approved after review.")
+
+    with pytest.raises(ApiError) as exc:
+        reject_draft(conn, 4, "Cannot reject an approved draft.")
+
     assert exc.value.status_code == 409

@@ -6,6 +6,8 @@ from pydantic import ValidationError
 
 from ..errors import ApiError
 from . import conversation_service, extraction_service, note_service
+from .conversation_builder import FOLLOW_UP_UNCLEAR_REASON, _follow_up_status
+from .conversation_rules import detect_conflicts
 from .draft_builder import assemble_email, greeting_name, select_facts, template_paragraphs
 from .draft_prompt import PROMPT_VERSION, SYSTEM_INSTRUCTION, build_user_prompt
 from .draft_schema import DraftBody
@@ -22,6 +24,164 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 2  # the first draft, plus one rewrite when it breaks a rule
 PROTECTED_STATUSES = ("approved", "sent")
 MODES = ("gemini", "template")
+
+
+
+def _approval_gate_reasons(conn, conversation):
+    """Return reasons why a draft cannot be approved."""
+    reasons = []
+    recipient_emails = set()
+    latest_notes = []
+    note_ids = conversation["facts"].get("note_ids", [])
+
+    if not note_ids:
+        return ["The conversation has no linked notes."]
+
+    for note_id in note_ids:
+        record = extraction_service.latest_record(conn, note_id)
+
+        if record is None:
+            reasons.append(f"Note {note_id}: no usable extraction exists.")
+            continue
+
+        extraction = record["extraction"] or {}
+
+        latest_notes.append({
+            "note_id": note_id,
+            "actions": extraction.get("action_items", []),
+            "budgets": extraction.get("budget_statements", []),
+            "follow_up": extraction.get("follow_up"),
+        })
+
+        match = conn.execute(
+            """
+            SELECT *
+            FROM crm_matches
+            WHERE extracted_record_id = ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (record["id"],),
+        ).fetchone()
+
+        if match is None:
+            reasons.append(
+                f"Note {note_id}: latest extraction has not been CRM matched."
+            )
+            continue
+
+        if match["status"] not in ("auto_matched", "confirmed"):
+            reasons.append(
+                f"Note {note_id}: CRM match requires human resolution."
+            )
+            continue
+
+
+
+
+        try:
+            payload = json.loads(match["candidates_json"] or "{}")
+        except (json.JSONDecodeError, TypeError):
+            payload = {}
+
+        if not isinstance(payload, dict):
+            payload = {}
+
+        resolution = payload.get("resolution") or {}
+
+        if not isinstance(resolution, dict):
+            resolution = {}
+
+        if match["status"] == "confirmed":
+            if resolution.get("type") == "new_contact":
+                email = resolution.get("email")
+
+                if isinstance(email, str) and email.strip():
+                    recipient_emails.add(email.strip().lower())
+                else:
+                    reasons.append(
+                        f"Note {note_id}: confirmed new contact has no email."
+                    )
+
+            elif resolution.get("type") == "existing_contact":
+                contact_id = resolution.get("contact_id")
+
+                if contact_id != match["contact_id"]:
+                    reasons.append(
+                        f"Note {note_id}: confirmed contact resolution is inconsistent."
+                    )
+                    continue
+
+                contact = conn.execute(
+                    "SELECT email FROM contacts WHERE id = ?",
+                    (contact_id,),
+                ).fetchone() if contact_id is not None else None
+
+                if contact and contact["email"] and contact["email"].strip():
+                    recipient_emails.add(contact["email"].strip().lower())
+                else:
+                    reasons.append(
+                        f"Note {note_id}: confirmed CRM contact has no email."
+                    )
+
+            else:
+                reasons.append(
+                    f"Note {note_id}: confirmed match has no valid resolution."
+                )
+
+        else:
+            contact_id = match["contact_id"]
+            contact = conn.execute(
+                "SELECT email FROM contacts WHERE id = ?",
+                (contact_id,),
+            ).fetchone() if contact_id is not None else None
+
+            if contact and contact["email"] and contact["email"].strip():
+                recipient_emails.add(contact["email"].strip().lower())
+            else:
+                reasons.append(
+                    f"Note {note_id}: matched CRM contact has no email."
+                )
+
+        review_reasons = extraction.get("review_reasons", [])
+
+        for reason in review_reasons:
+            if reason != FOLLOW_UP_UNCLEAR_REASON:
+                reasons.append(f"Note {note_id}: {reason}")
+
+        if extraction.get("needs_human_review") and not review_reasons:
+            reasons.append(
+                f"Note {note_id}: extraction is flagged for human review."
+            )
+
+    if latest_notes:
+        follow_up = _follow_up_status(
+            [note["follow_up"] for note in latest_notes]
+        )
+
+        conflicts = detect_conflicts(latest_notes)
+
+        if conflicts:
+            reasons.append(
+                "The conversation contains unresolved conflicting facts."
+            )
+
+        if follow_up in ("unclear", "conflict"):
+            reasons.append(
+                "The follow-up requirement is unclear or contradictory."
+            )
+
+    if len(recipient_emails) > 1:
+        reasons.append(
+            "The conversation contains inconsistent recipient email addresses."
+        )
+
+    if not recipient_emails:
+        reasons.append(
+            "A valid recipient email is required before approval."
+        )
+
+    return reasons
 
 
 class DraftUnavailable(ApiError):
@@ -316,3 +476,125 @@ def generate_event(conn, event_id: int, gemini, mode: str = "gemini", force: boo
         counts["fallback"] += method == "template_fallback"
         results.append({"conversation_id": cid, "status": "created", "method": method})
     return {"event_id": event_id, "stopped_early": stopped, **counts, "results": results}
+
+
+def _transition_draft(
+    conn,
+    conversation_id: int,
+    *,
+    expected_status: str,
+    new_status: str,
+    action: str,
+    review_note: str,
+) -> dict:
+    """Apply a draft status transition and record its audit decision."""
+
+    if not isinstance(review_note, str) or not review_note.strip():
+        raise ApiError("A review note is required.")
+
+    current = conn.execute(
+        "SELECT * FROM followup_drafts WHERE conversation_id = ?",
+        (conversation_id,),
+    ).fetchone()
+
+    if current is None:
+        raise ApiError("This conversation has no draft yet.", 404)
+
+    if current["status"] != expected_status:
+        action_labels = {
+            "approve": "approved",
+            "reject": "rejected",
+            "mark_sent": "marked as sent",
+        }
+
+        raise ApiError(
+            f"This draft is {current['status']} and cannot be {action_labels[action]}.",
+            409,
+        )
+
+    if action == "approve":
+        conversation = conversation_service.get_conversation(
+            conn, conversation_id
+        )
+        gate_reasons = _approval_gate_reasons(conn, conversation)
+
+        if gate_reasons:
+            raise ApiError(
+                "Draft cannot be approved: " + " ".join(gate_reasons),
+                409,
+            )
+
+    old_value = {"status": expected_status}
+    new_value = {"status": new_status}
+
+    with conn:
+        cursor = conn.execute(
+            """
+            UPDATE followup_drafts
+            SET status = ?,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+            WHERE id = ? AND status = ?
+            """,
+            (new_status, current["id"], expected_status),
+        )
+
+        if cursor.rowcount != 1:
+            raise ApiError(
+                "Draft status changed during review. Please refresh.",
+                409,
+            )
+
+        conn.execute(
+            """
+            INSERT INTO review_decisions (
+                entity_type, entity_id, action,
+                old_value, new_value, note
+            )
+            VALUES ('draft', ?, ?, ?, ?, ?)
+            """,
+            (
+                current["id"],
+                action,
+                json.dumps(old_value),
+                json.dumps(new_value),
+                review_note.strip(),
+            ),
+        )
+
+    return get_draft(conn, conversation_id)
+
+
+def approve_draft(conn, conversation_id: int, review_note: str) -> dict:
+    """Approve a draft only when all approval gates pass."""
+    return _transition_draft(
+        conn,
+        conversation_id,
+        expected_status="draft",
+        new_status="approved",
+        action="approve",
+        review_note=review_note,
+    )
+
+
+def reject_draft(conn, conversation_id: int, review_note: str) -> dict:
+    """Reject a draft and record the human review decision."""
+    return _transition_draft(
+        conn,
+        conversation_id,
+        expected_status="draft",
+        new_status="rejected",
+        action="reject",
+        review_note=review_note,
+    )
+
+
+def mark_draft_sent(conn, conversation_id: int, review_note: str) -> dict:
+    """Mark an approved draft as sent; this function never sends email."""
+    return _transition_draft(
+        conn,
+        conversation_id,
+        expected_status="approved",
+        new_status="sent",
+        action="mark_sent",
+        review_note=review_note,
+    )

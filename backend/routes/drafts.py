@@ -41,6 +41,50 @@ def edit_draft(conversation_id):
     return jsonify(draft)
 
 
+@drafts_bp.post("/api/conversations/<int:conversation_id>/draft/approve")
+def approve_draft(conversation_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object.")
+
+    draft = draft_service.approve_draft(
+        get_db(),
+        conversation_id,
+        data.get("review_note"),
+    )
+    return jsonify(draft)
+
+
+@drafts_bp.post("/api/conversations/<int:conversation_id>/draft/reject")
+def reject_draft(conversation_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object.")
+
+    draft = draft_service.reject_draft(
+        get_db(),
+        conversation_id,
+        data.get("review_note"),
+    )
+    return jsonify(draft)
+
+
+@drafts_bp.post("/api/conversations/<int:conversation_id>/draft/mark-sent")
+def mark_draft_sent(conversation_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object.")
+
+    draft = draft_service.mark_draft_sent(
+        get_db(),
+        conversation_id,
+        data.get("review_note"),
+    )
+    return jsonify(draft)
+
 @drafts_bp.post("/api/events/<int:event_id>/drafts")
 def generate_event_drafts(event_id):
     summary = draft_service.generate_event(

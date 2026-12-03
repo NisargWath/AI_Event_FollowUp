@@ -280,3 +280,104 @@ def test_edit_draft_api_missing_draft_returns_404(
     )
 
     assert response.status_code == 404
+
+
+def test_approve_draft_api_and_audit(app, client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    draft = client.post(
+        f"/api/conversations/{conversation_id}/draft"
+    ).get_json()
+
+    response = client.post(
+        f"/api/conversations/{conversation_id}/draft/approve",
+        json={"review_note": "Reviewed and approved."},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "approved"
+
+    audit = rows(
+        app,
+        "SELECT action, old_value, new_value, note FROM review_decisions "
+        "WHERE entity_type = 'draft' AND entity_id = ?",
+        (draft["id"],),
+    )[-1]
+
+    assert audit[0] == "approve"
+    assert json.loads(audit[1]) == {"status": "draft"}
+    assert json.loads(audit[2]) == {"status": "approved"}
+    assert audit[3] == "Reviewed and approved."
+
+def test_reject_draft_api(client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    client.post(f"/api/conversations/{conversation_id}/draft")
+
+    response = client.post(
+        f"/api/conversations/{conversation_id}/draft/reject",
+        json={"review_note": "Recipient details need correction."},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "rejected"
+
+def test_mark_draft_sent_api(client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    client.post(f"/api/conversations/{conversation_id}/draft")
+
+    approved = client.post(
+        f"/api/conversations/{conversation_id}/draft/approve",
+        json={"review_note": "Approved after review."},
+    )
+    assert approved.status_code == 200
+
+    response = client.post(
+        f"/api/conversations/{conversation_id}/draft/mark-sent",
+        json={"review_note": "Manually sent by reviewer."},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "sent"
+
+def test_draft_review_api_validation(client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    client.post(f"/api/conversations/{conversation_id}/draft")
+
+    base = f"/api/conversations/{conversation_id}/draft"
+
+    assert client.post(f"{base}/approve").status_code == 400
+
+    assert client.post(
+        f"{base}/approve",
+        json={"review_note": " "},
+    ).status_code == 400
+
+    assert client.post(
+        f"{base}/mark-sent",
+        json={"review_note": "Not approved yet."},
+    ).status_code == 409
+
+    assert client.post(
+        f"{base}/approve",
+        json={"review_note": "Approved after review."},
+    ).status_code == 200
+
+    assert client.post(
+        f"{base}/reject",
+        json={"review_note": "Cannot reject now."},
+    ).status_code == 409
