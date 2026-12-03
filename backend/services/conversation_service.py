@@ -56,6 +56,7 @@ def _load_notes(conn, event_id: int):
                 "account_id": row["account_id"],
                 "confidence": row["confidence"],
                 "decision_reason": payload.get("decision_reason") or "",
+                "resolution": payload.get("resolution"),
                 "candidates": payload.get("candidates", []),
             },
         })

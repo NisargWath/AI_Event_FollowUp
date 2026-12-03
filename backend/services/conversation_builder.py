@@ -16,6 +16,12 @@ def _is_confident(note) -> bool:
     match = note["match"]
     return match["status"] in CONFIDENT_STATUSES and match["contact_id"] is not None
 
+def _new_contact_resolution(note):
+    resolution = note["match"].get("resolution") or {}
+    if resolution.get("type") == "new_contact":
+        return resolution
+    return None
+
 
 def _exact_name_conflict(match) -> bool:
     return any(
@@ -24,41 +30,85 @@ def _exact_name_conflict(match) -> bool:
     )
 
 
+
 def group_notes(notes: list[dict]) -> list[dict]:
-    """Return [{"contact_id": int|None, "notes": [...]}] ordered by first note id."""
+    """Group confirmed CRM contacts and explicitly resolved new contacts."""
     groups: dict = {}
     confident_contacts: dict = {}
 
-    for note in notes:  # 1. confident notes: one conversation per (event, contact)
+    # 1. Existing CRM contacts.
+    for note in notes:
         if _is_confident(note):
             contact_id = note["match"]["contact_id"]
-            groups.setdefault(("contact", note["event_id"], contact_id), []).append(note)
+            groups.setdefault(
+                ("contact", note["event_id"], contact_id), []
+            ).append(note)
             confident_contacts.setdefault(note["event_id"], set()).add(contact_id)
 
-    for note in notes:  # 2. everything else
+    # 2. Unresolved notes and explicitly confirmed new contacts.
+    for note in notes:
         if _is_confident(note):
             continue
-        match, key = note["match"], None
-        if match["status"] == "needs_review" and not _exact_name_conflict(match):
-            usable = {c["contact_id"] for c in match["candidates"] if c["company_factor"] != CONFLICTING_COMPANY}
-            hits = usable & confident_contacts.get(note["event_id"], set())
-            if len(hits) == 1:  # resolved by context: exactly one confident contact fits
-                key = ("contact", note["event_id"], next(iter(hits)))
-        if key is None:  # unresolved; only identical person/company/candidates are grouped together
-            extraction = note["extraction"]
+
+        resolution = _new_contact_resolution(note)
+
+        if resolution:
             key = (
-                "unresolved", note["event_id"], match["status"],
-                tuple(person_tokens(extraction.get("person_name"))),
-                tuple(company_tokens(extraction.get("company_name"))),
-                tuple(sorted(c["contact_id"] for c in match["candidates"])),
+                "new_contact",
+                note["event_id"],
+                tuple(person_tokens(resolution["name"])),
+                tuple(company_tokens(resolution["company"])),
             )
+        else:
+            match, key = note["match"], None
+
+            if match["status"] == "needs_review" and not _exact_name_conflict(match):
+                usable = {
+                    c["contact_id"]
+                    for c in match["candidates"]
+                    if c["company_factor"] != CONFLICTING_COMPANY
+                }
+                hits = usable & confident_contacts.get(note["event_id"], set())
+
+                if len(hits) == 1:
+                    key = (
+                        "contact",
+                        note["event_id"],
+                        next(iter(hits)),
+                    )
+
+            if key is None:
+                extraction = note["extraction"]
+                key = (
+                    "unresolved",
+                    note["event_id"],
+                    match["status"],
+                    tuple(person_tokens(extraction.get("person_name"))),
+                    tuple(company_tokens(extraction.get("company_name"))),
+                    tuple(sorted(c["contact_id"] for c in match["candidates"])),
+                )
+
         groups.setdefault(key, []).append(note)
 
     result = []
+
     for key, members in groups.items():
         members = sorted(members, key=lambda n: n["note_id"])
-        result.append({"contact_id": key[2] if key[0] == "contact" else None, "notes": members})
+
+        person_resolution = (
+            _new_contact_resolution(members[0])
+            if key[0] == "new_contact"
+            else None
+        )
+
+        result.append({
+            "contact_id": key[2] if key[0] == "contact" else None,
+            "person_resolution": person_resolution,
+            "notes": members,
+        })
+
     return sorted(result, key=lambda g: g["notes"][0]["note_id"])
+
 
 
 # ---------- merging facts ----------
@@ -132,6 +182,7 @@ def _merge_budgets(notes) -> list[dict]:
 def build_conversation(group: dict, event_id: int) -> dict:
     notes = group["notes"]
     contact_id = group["contact_id"]
+    person_resolution = group.get("person_resolution")
     confident = [n for n in notes if _is_confident(n)]
     attached = [n["note_id"] for n in notes if not _is_confident(n)] if contact_id is not None else []
 
@@ -152,9 +203,12 @@ def build_conversation(group: dict, event_id: int) -> dict:
     ])
 
     reasons = []
-    if contact_id is None:
+
+    if contact_id is None and person_resolution is None:
         for n in notes:
-            reasons.append(f"note {n['note_id']}: {n['match']['decision_reason']}")
+            reasons.append(
+                f"note {n['note_id']}: {n['match']['decision_reason']}"
+            )
     reasons += [c["message"] for c in conflicts]
     if follow_up == "unclear":
         reasons.append("Follow-up status is unclear in every note of this conversation.")
@@ -180,6 +234,7 @@ def build_conversation(group: dict, event_id: int) -> dict:
              "confidence": n["match"].get("confidence"), "decision_reason": n["match"]["decision_reason"]}
             for n in notes
         ],
+        "person_resolution": person_resolution,
     }
     return {
         "event_id": event_id,

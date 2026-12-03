@@ -123,3 +123,164 @@ def match_event(conn, event_id: int) -> dict:
             "confidence": match["confidence"],
         })
     return {"event_id": event_id, **counts, "results": results}
+
+
+def confirm_match(
+    conn,
+    note_id: int,
+    *,
+    contact_id: int | None = None,
+    new_contact: dict | None = None,
+    note: str,
+) -> dict:
+    """Persist a human CRM resolution without modifying the synthetic CRM."""
+    note_service.get_note(conn, note_id)
+
+    if not isinstance(note, str) or not note.strip():
+        raise ApiError("A review note is required.")
+
+    if (contact_id is None) == (new_contact is None):
+        raise ApiError(
+            "Provide either contact_id or new_contact, but not both."
+        )
+
+    extraction = extraction_service.latest_record(conn, note_id)
+    if extraction is None:
+        raise ApiError("This note has no usable extraction yet.", 409)
+
+    row = conn.execute(
+        """
+        SELECT * FROM crm_matches
+        WHERE extracted_record_id = ?
+        ORDER BY id DESC LIMIT 1
+        """,
+        (extraction["id"],),
+    ).fetchone()
+
+    if row is None:
+        raise ApiError("This note has not been matched yet.", 409)
+
+    if row["status"] not in ("needs_review", "no_match"):
+        raise ApiError(
+            "Only needs_review or no_match decisions can be confirmed.",
+            409,
+        )
+
+    old_payload = json.loads(row["candidates_json"])
+    old_value = {
+        "status": row["status"],
+        "contact_id": row["contact_id"],
+        "account_id": row["account_id"],
+        "candidates": old_payload.get("candidates", []),
+    }
+
+    if contact_id is not None:
+        if isinstance(contact_id, bool) or not isinstance(contact_id, int):
+            raise ApiError("'contact_id' must be an integer.")
+
+        contact = conn.execute(
+            "SELECT id, full_name, account_id FROM contacts WHERE id = ?",
+            (contact_id,),
+        ).fetchone()
+
+        if contact is None:
+            raise ApiError(f"CRM contact {contact_id} not found.", 404)
+
+        resolved_contact_id = contact["id"]
+        resolved_account_id = contact["account_id"]
+        resolution = {
+            "type": "existing_contact",
+            "contact_id": contact["id"],
+            "contact_name": contact["full_name"],
+        }
+
+        match_method = "exact"
+
+    else:
+        if not isinstance(new_contact, dict):
+            raise ApiError("'new_contact' must be an object.")
+
+        name = new_contact.get("name")
+        company = new_contact.get("company")
+        email = new_contact.get("email")
+
+        if not isinstance(name, str) or not name.strip():
+            raise ApiError("New contact 'name' is required.")
+
+        if not isinstance(company, str) or not company.strip():
+            raise ApiError("New contact 'company' is required.")
+
+        if email is not None:
+            if not isinstance(email, str) or not email.strip():
+                raise ApiError("'email' must be a non-empty string or null.")
+            email = email.strip()
+
+        resolved_contact_id = None
+        resolved_account_id = row["account_id"]
+
+        resolution = {
+            "type": "new_contact",
+            "name": name.strip(),
+            "company": company.strip(),
+            "email": email,
+        }
+
+        match_method = "none"
+
+    new_payload = {
+        **old_payload,
+        "resolution": resolution,
+        "decision_reason": "Confirmed by human reviewer.",
+    }
+
+    new_value = {
+        "status": "confirmed",
+        "contact_id": resolved_contact_id,
+        "account_id": resolved_account_id,
+        "resolution": resolution,
+    }
+
+    with conn:
+        conn.execute(
+            """
+            UPDATE crm_matches
+            SET contact_id = ?,
+                account_id = ?,
+                confidence = 1.0,
+                match_method = ?,
+                status = 'confirmed',
+                candidates_json = ?
+            WHERE id = ?
+            """,
+            (
+                resolved_contact_id,
+                resolved_account_id,
+                match_method,
+                json.dumps(new_payload),
+                row["id"],
+            ),
+        )
+
+        conn.execute(
+            """
+            INSERT INTO review_decisions
+                (entity_type, entity_id, action, old_value, new_value, note)
+            VALUES ('crm_match', ?, 'confirm', ?, ?, ?)
+            """,
+            (
+                row["id"],
+                json.dumps(old_value),
+                json.dumps(new_value),
+                note.strip(),
+            ),
+        )
+
+    updated = conn.execute(
+        "SELECT * FROM crm_matches WHERE id = ?",
+        (row["id"],),
+    ).fetchone()
+
+    result = _present(conn, updated, note_id)
+    result["resolution"] = resolution
+    result["rebuild_required"] = True
+    return result

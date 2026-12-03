@@ -260,3 +260,85 @@ def test_conversations_are_ordered_by_event_then_first_note():
         make_note(1, event_id=1, contact_id=1),
     ])
     assert [(c["event_id"], c["note_ids"]) for c in convs] == [(1, [1]), (1, [2]), (2, [5])]
+
+
+def test_confirmed_new_contact_is_not_flagged_as_unresolved():
+    note = make_note(
+        1,
+        status="confirmed",
+        contact_id=None,
+        account_id=9,
+        person_name="Sandy",
+        company_name="Northwind Logistics",
+    )
+
+    note["match"]["resolution"] = {
+        "type": "new_contact",
+        "name": "Sandy",
+        "company": "Northwind Logistics",
+        "email": "sandy@example.com",
+    }
+
+    conv = build_conversations([note])[0]
+
+    assert conv["contact_id"] is None
+    assert conv["account_id"] == 9
+    assert conv["needs_human_review"] is False
+    assert conv["facts"]["review_reasons"] == []
+    assert conv["facts"]["person_resolution"]["name"] == "Sandy"
+
+
+def test_same_confirmed_new_contact_is_grouped():
+    notes = []
+
+    for note_id in (1, 2):
+        note = make_note(
+            note_id,
+            status="confirmed",
+            contact_id=None,
+            account_id=9,
+            person_name="Sandy",
+            company_name="Northwind Logistics",
+        )
+        note["match"]["resolution"] = {
+            "type": "new_contact",
+            "name": "Sandy",
+            "company": "Northwind Logistics",
+            "email": None,
+        }
+        notes.append(note)
+
+    convs = build_conversations(notes)
+
+    assert len(convs) == 1
+    assert convs[0]["note_ids"] == [1, 2]
+    assert convs[0]["needs_human_review"] is False
+
+
+def test_confirmed_new_contacts_at_different_companies_stay_separate():
+    notes = []
+
+    for note_id, company in (
+        (1, "Northwind Logistics"),
+        (2, "Tessera Telecom"),
+    ):
+        note = make_note(
+            note_id,
+            status="confirmed",
+            contact_id=None,
+            account_id=None,
+            person_name="Sandy",
+            company_name=company,
+        )
+        note["match"]["resolution"] = {
+            "type": "new_contact",
+            "name": "Sandy",
+            "company": company,
+            "email": None,
+        }
+        notes.append(note)
+
+    convs = build_conversations(notes)
+
+    assert len(convs) == 2
+    assert sorted(c["note_ids"] for c in convs) == [[1], [2]]
