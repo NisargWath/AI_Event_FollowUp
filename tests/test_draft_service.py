@@ -9,6 +9,7 @@ from backend.db import connect, init_db
 from backend.errors import ApiError
 from backend.services import conversation_service, matching_service
 from backend.services.draft_builder import SKELETON, promise_phrase
+from backend.services.draft_prompt import PROMPT_VERSION
 from backend.services.draft_service import DraftUnavailable, generate_draft, generate_event, get_draft, list_drafts
 from backend.services.draft_verifier import verify_body
 from backend.services.gemini_client import (
@@ -277,7 +278,7 @@ def test_a_conversation_without_customer_facts_gets_a_skeleton(conn):
 
 def test_grounding_records_how_the_draft_was_made(conn):
     g = generate_draft(conn, 1, FakeGemini())["grounding"]
-    assert (g["prompt_version"], g["model"], g["method"]) == ("draft-v1", "fake-model", "gemini")
+    assert (g["prompt_version"], g["model"], g["method"]) == (PROMPT_VERSION, "fake-model", "gemini")
     assert g["facts"]["promises"][0]["id"] == "P1" and g["facts"]["requests"][0]["id"] == "R1"
     assert [p["cites"] for p in g["paragraphs"]] == [["P1"], ["R1"]]
 

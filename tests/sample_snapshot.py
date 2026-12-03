@@ -108,6 +108,12 @@ DETAILS = {
 }
 NO_FOLLOW_UP = {7, 20, 29}
 UNCLEAR_FOLLOW_UP = {18}
+URGENCY = {  # (urgency, evidence) exactly as extracted; every other note had none
+    1: ("high", "Very keen, wants to close this qtr."),
+    5: ("high", "hot lead!!"),
+    7: ("low", "predictive maintenance not a priority this yr"),
+    34: ("low", "no rush"),
+}
 EVENTS = {1: ("TechExpo India 2026", "2026-09-10"), 2: ("Industry Connect Summit 2026", "2026-10-22")}
 
 
@@ -126,6 +132,8 @@ def sample_notes(accounts, contacts) -> list[dict]:
             "action_items": detail.get("actions", []),
             "customer_requests": detail.get("requests", []),
             "budget_statements": detail.get("budgets", []),
+            "urgency": URGENCY.get(note_no, (None, None))[0],
+            "urgency_evidence": URGENCY.get(note_no, (None, None))[1],
         }
         notes.append({
             "note_id": note_no,

@@ -11,8 +11,8 @@
 - **Architecture:** Flask app factory (backend/), thin routes, business logic in service modules added per milestone.
 
 ## Development Status
-- **Completed milestones:** M1 Backend Foundation; M2 Database and Synthetic CRM; M3 Note Ingestion and Preprocessing; M4 Gemini Structured Extraction; M5 CRM Matching; M6 Conversation Grouping
-- **Current milestone:** M7 Grounded draft generation (not started)
+- **Completed milestones:** M1 Backend Foundation; M2 Database and Synthetic CRM; M3 Note Ingestion and Preprocessing; M4 Gemini Structured Extraction; M5 CRM Matching; M6 Conversation Grouping; M7 Grounded Draft Generation; M8 Priority Queue
+- **Current milestone:** M9 Human review and workflow (not started)
 - **Working features:**
   - GET /api/health (reports database status, whether a Gemini key is set, never the key)
   - JSON error handling, centralized config and logging
@@ -24,6 +24,8 @@
   - Extraction: POST /api/notes/<id>/extract[?force=1], GET /api/notes/<id>/extraction, POST /api/events/<id>/extract[?force=1]
   - CRM matching: POST/GET /api/notes/<id>/match, POST /api/events/<id>/match (deterministic, no LLM)
   - Conversations: POST /api/events/<id>/conversations/build, GET /api/events/<id>/conversations, GET /api/conversations/<id>
+  - Drafts: POST/GET /api/conversations/<id>/draft[?mode=template], POST/GET /api/events/<id>/drafts[?mode=template&force=1] (drafts only, nothing is ever sent)
+  - Priority: GET /api/events/<id>/queue (ranked follow-ups with reasons), GET /api/conversations/<id>/priority
 - **Not yet implemented:** M5 through M12 (CRM matching, grouping, drafts, priority engine, review workflow, evaluation, frontend, README/demo)
 
 ## Repository Structure
@@ -54,7 +56,10 @@
 - backend/services/conversation_builder.py: pure grouping of notes into conversations and merging of facts
 - backend/services/conversation_service.py: loads extractions and matches, stores conversations
 - backend/routes/conversations.py: conversation endpoints
-- tests/sample_snapshot.py: snapshot of real extractor and matcher output for the 34 sample notes (regression tests)
+- tests/sample_snapshot.py: snapshot of real extractor and matcher output for the 34 sample notes, plus populate_database() (regression tests)
+- backend/services/draft_builder.py, draft_verifier.py, draft_prompt.py (draft-v2), draft_schema.py, draft_service.py; backend/routes/drafts.py: grounded draft generation
+- backend/services/priority_rules.py, priority_service.py; backend/routes/priority.py: explainable priority queue
+- backend/services/gemini_client.py: honours Gemini's retry delay, fails fast on daily quota, optional pacing (GEMINI_MIN_INTERVAL_SECONDS)
 - data/crm_seed.json: 10 accounts, 28 contacts, 15 opportunities (fictional)
 - data/sample_notes.json: 34 notes, 2 events (pipeline inputs)
 - eval/expected_labels.json: answer key (note matches, 24 conversations); never shown to the pipeline
@@ -94,19 +99,31 @@
 - needs_human_review = unresolved contact, any conflict, follow-up unclear in every note, or an extraction warning (a note's follow-up-unclear warning is ignored when another note decides). Rebuilding is refused (409) once an event has drafts; a confirmed match feeds the next rebuild. Schema: conversations gained needs_human_review and facts_json, added to existing databases by a column migration in db.init_db (no data loss).
 - crm_matcher's tie message now names the accounts; re-run matching after updating so stored reasons refresh.
 - Conversation ids are only stable until the next rebuild (SQLite reuses row ids of deleted rows); rebuilds are refused once an event has drafts, so drafts never lose their conversation.
-- Open decision for M7: whether drafts may quote CRM opportunity values (current lean: no, only the rep decides to state a number).
+
+## Technical Decisions (M7 and M8 additions)
+- Blueprints are auto-registered from backend/routes/*.py by register_blueprints(), so a new route file needs no edit to create_app (guarded by tests/test_app_routes.py).
+- Drafts (M7): Gemini writes only the middle paragraphs from numbered facts (P# promises made to the customer, R# customer requests); code writes subject, greeting, opening, closing and the [Your name] signature. Conflicting promise deadlines collapse into one promise with no date (withheld and listed for the rep).
+- Never in an email: budgets, prices, amounts, CRM opportunity values, internal to-dos, customer to-dos. They go to grounding_json.rep_checklist (with CRM opportunities and relative-deadline warnings).
+- Draft verifier (hard rules, in code): every paragraph cites existing facts; commitment wording (will, I can, happy to, attached, passive 'will be sent') needs a cited promise sharing key words; dates, weekdays, months, relative times, numbers and price/money words must appear in the facts; no greeting, sign-off or links; max 4 paragraphs and 150 words. One rewrite with the violations fed back, then the deterministic template (method template_fallback). A soft check lists unsupported words as warnings. first_attempt_violations are stored: the basis of the M10 unsupported-claim rate.
+- Draft rows: followup_drafts.grounding_json holds method, attempts, violations, facts used with ids, paragraphs with cites, withheld items, rep checklist, recipient (email_missing), gated (conversation needs review) and gate reasons. M9 must refuse to approve a gated draft until the review is resolved, and a draft with a missing recipient email. Regenerating replaces draft/rejected drafts (same id); approved/sent are protected (409). Batch is sequential, reuses existing drafts unless ?force=1, stops early on rate limits. Gemini infrastructure errors store nothing.
+- Live draft results (real Gemini, gemini-3.5-flash-lite, 20 conversations with customer-facing facts): draft-v1 20/20 clean on the first try, 0 rewritten, 0 template fallback; draft-v2 20/20 clean, and the soft warnings fell from 7 conversations to 1. Phrasing stays telegraphic ('I will share proposal draft.'): known limitation, next idea is worked examples in the prompt.
+- Known limits of drafts: relative deadlines (Friday, tomorrow) are relative to the note date, so the rep is warned in the checklist; facts recorded as internal to-dos (for example 'Send overview by end of week') are not promised in the email and the rep adds them when editing.
+- Gemini quota: the free tier limit was per-minute (a 19-call batch hit 429; it recovered within minutes). The client now waits the retry delay Gemini sends, fails fast on a daily quota or a wait over GEMINI_MAX_RETRY_WAIT_SECONDS (70), and paces requests with GEMINI_MIN_INTERVAL_SECONDS (4.5 locally).
+- Priority (M8): rule-based points, no LLM and no clock. Explicit urgency quote (high +30, medium +15, low -10); strongest deadline among promises (imminent +25, dated +20, far +8, none +10) and the rep's own to-dos (+12 / +10 / +4 / +3); promises +6 each (cap 12); requests +3 each (cap 9); customer-stated deadline in a request +12; best open opportunity stage at the account (Negotiation +15, Proposal +10, Qualification +5, Discovery +3; account-level, value never used); negative budget signal -10. Tiers: high >= 50, medium >= 25, else low; none when no follow-up. Deadline phrases are only classified (imminent / dated / far), never converted to dates.
+- Priority is independent of review status (blocked_by_review is a flag), ties are broken by conversation id, GET /api/events/<id>/queue computes live and writes priority_score / priority_reason to existing drafts.
+- Priority vs my labeled tiers (measured, not tuned; thresholds fixed in advance): pairwise ordering 170 of 183 pairs correct (3 ties); tier agreement 16 of 24; disagreements are conversations 8, 14, 16, 18, 19, 20, 21 (labeled medium, scored low: fresh leads without urgency or deadline) and 13 (labeled high, scored 49, tied with conversation 12 which is labeled medium). Two changes were made after seeing results and are disclosed: scoring uses the merged promise view (one promise had been counted twice) and the customer-stated-deadline rule was added after conversation 3 scored below its label. At a medium cut of 15, agreement would be 18 of 24, not adopted.
 
 ## Current Progress
-- Latest session: M6 conversation grouping.
+- Latest session: M7 grounded drafts (draft-v2 prompt, quota-aware Gemini client) and M8 priority queue.
 - Commits: a567581 (M1), 4267173 (M2 schema), 99f4f36 (M2 seed data). All pushed.
-- Tests executed: pytest: 312 passed, 2 skipped (real OCR and live Gemini tests need opt-in env vars); live smoke test (RUN_GEMINI_TESTS=1): passed on 3 real notes (promise with deadline, clipped deadline stays null, explicit no-follow-up detected)
+- Tests executed: pytest: 478 passed, 3 skipped (real OCR and live Gemini tests need opt-in env vars); live smoke test (RUN_GEMINI_TESTS=1): passed on 3 real notes (promise with deadline, clipped deadline stays null, explicit no-follow-up detected)
 - Dataset counts: 24 conversations, 8 multi-note, 10 need human review, 3 no-follow-up, 3 with contradictions.
 - Known gaps: misspelled-name notes 2 (planned 3); unknown-contact notes 2 (planned 3). Can add in M10.
 - Known bugs: none known.
 
 ## Next Steps
-- **Next milestone:** M7 Grounded draft generation (one draft per conversation, from merged verified facts only)
-- **First task on resume:** read this file, run git status, run python -m pytest, then start M7. A GEMINI_API_KEY in the local .env (never committed) is needed for extraction and draft generation.
+- **Next milestone:** M9 Human review and workflow (confirm matches, edit extractions and drafts, approve/reject/mark sent, CRM update export)
+- **First task on resume:** read this file, run git status, run python -m pytest, then start M9. Extraction and drafts need GEMINI_API_KEY in the local .env (never committed); on a free tier also set GEMINI_MIN_INTERVAL_SECONDS=4.5.
 - **Commands:**
   - source venv/bin/activate
   - python -m pytest -v

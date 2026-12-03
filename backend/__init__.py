@@ -1,18 +1,24 @@
+import importlib
+import pkgutil
 from pathlib import Path
 
-from flask import Flask
+from flask import Blueprint, Flask
 
 from . import db
+from . import routes as routes_package
 from .config import BASE_DIR, Config
 from .errors import register_error_handlers
 from .logging_config import configure_logging
-from .routes.conversations import conversations_bp
-from .routes.drafts import drafts_bp
-from .routes.extraction import extraction_bp
-from .routes.health import health_bp
-from .routes.matching import matching_bp
-from .routes.notes import notes_bp
 from .services.gemini_client import GeminiClient
+
+
+def register_blueprints(app: Flask) -> None:
+    """Register every Blueprint defined in backend/routes/*.py, so a new route file needs no edit here."""
+    for info in sorted(pkgutil.iter_modules(routes_package.__path__), key=lambda m: m.name):
+        module = importlib.import_module(f"{routes_package.__name__}.{info.name}")
+        for value in vars(module).values():
+            if isinstance(value, Blueprint) and value.name not in app.blueprints:
+                app.register_blueprint(value)
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -41,12 +47,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     )
 
     register_error_handlers(app)
-    app.register_blueprint(health_bp)
-    app.register_blueprint(notes_bp)
-    app.register_blueprint(extraction_bp)
-    app.register_blueprint(matching_bp)
-    app.register_blueprint(conversations_bp)
-    app.register_blueprint(drafts_bp)
+    register_blueprints(app)
 
     app.logger.info("%s v%s started", app.config["APP_NAME"], app.config["APP_VERSION"])
     return app
