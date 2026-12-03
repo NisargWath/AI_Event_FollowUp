@@ -60,7 +60,7 @@ def test_the_queue_is_ranked_and_lists_what_is_not_queued(client, seeded, instal
     assert [i["conversation_id"] for i in body["queue"]] == [ids["Rahul Mehta"], ids["Aditi Nair"]]
     assert [(i["rank"], i["score"], i["tier"]) for i in body["queue"]] == [(1, 44, "medium"), (2, 34, "medium")]
     assert body["queued"] == 2 and body["tier_counts"] == {"high": 0, "medium": 2, "low": 0}
-    assert [n["conversation_id"] for n in body["not_queued"]] == [ids["Kavi Menon"]]
+    assert [n["conversation_id"] for n in body["not_queued"]] == [ids["Kavita Menon"]]
     assert all(i["reason"] and i["factors"] for i in body["queue"])
 
 
@@ -97,7 +97,7 @@ def test_a_single_conversation_priority_has_the_breakdown(client, seeded, instal
     assert res.status_code == 200
     assert (body["score"], body["tier"], body["followup_required"]) == (44, "medium", True)
     assert body["score"] == sum(f["points"] for f in body["factors"])
-    skipped = client.get(f"/api/conversations/{ids['Kavi Menon']}/priority").get_json()
+    skipped = client.get(f"/api/conversations/{ids['Kavita Menon']}/priority").get_json()
     assert (skipped["tier"], skipped["followup_required"]) == ("none", False)
 
 
