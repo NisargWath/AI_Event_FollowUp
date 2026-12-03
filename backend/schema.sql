@@ -71,16 +71,17 @@ CREATE TABLE IF NOT EXISTS event_notes (
 );
 
 CREATE TABLE IF NOT EXISTS extracted_records (
-    id               INTEGER PRIMARY KEY,
-    note_id          INTEGER NOT NULL REFERENCES event_notes(id),
-    model_name       TEXT,
-    prompt_version   TEXT,
-    extraction_json  TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(extraction_json)),
-    raw_response     TEXT,
-    status           TEXT NOT NULL DEFAULT 'valid'
-                     CHECK (status IN ('valid', 'failed', 'edited')),
-    error_message    TEXT,
-    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    id                  INTEGER PRIMARY KEY,
+    supersedes_record_id INTEGER REFERENCES extracted_records(id),
+    note_id             INTEGER NOT NULL REFERENCES event_notes(id),
+    model_name          TEXT,
+    prompt_version      TEXT,
+    extraction_json     TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(extraction_json)),
+    raw_response        TEXT,
+    status              TEXT NOT NULL DEFAULT 'valid'
+                        CHECK (status IN ('valid', 'failed', 'edited')),
+    error_message       TEXT,
+    created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS crm_matches (

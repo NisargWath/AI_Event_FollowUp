@@ -11,6 +11,29 @@ def _force() -> bool:
     return request.args.get("force") == "1"
 
 
+
+
+@extraction_bp.post("/api/notes/<int:note_id>/extraction/edit")
+def edit_extraction_route(note_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object.")
+
+    record_id = data.get("record_id")
+    if isinstance(record_id, bool) or not isinstance(record_id, int) or record_id <= 0:
+        raise ApiError("'record_id' must be a positive integer.")
+
+    result = extraction_service.edit_extraction(
+        get_db(),
+        note_id,
+        record_id,
+        data.get("extraction"),
+        data.get("note"),
+    )
+    return jsonify(result)
+
+
 @extraction_bp.post("/api/notes/<int:note_id>/extract")
 def extract_note_route(note_id):
     result = extraction_service.extract_note(

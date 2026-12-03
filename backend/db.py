@@ -18,8 +18,10 @@ COLUMN_MIGRATIONS = {
         ("needs_human_review", "INTEGER NOT NULL DEFAULT 0 CHECK (needs_human_review IN (0, 1))"),
         ("facts_json", "TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(facts_json))"),
     ],
+    "extracted_records": [
+        ("supersedes_record_id", "INTEGER REFERENCES extracted_records(id)"),
+    ],
 }
-
 
 def connect(db_path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)

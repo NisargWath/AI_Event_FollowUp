@@ -54,6 +54,89 @@ def latest_record(conn, note_id: int):
     return _row_to_record(row) if row else None
 
 
+def edit_extraction(conn, note_id: int, record_id: int, extraction_data: dict, review_note: str) -> dict:
+    """Append a human-edited extraction and audit the change."""
+    note = note_service.get_note(conn, note_id)
+
+    if not isinstance(review_note, str) or not review_note.strip():
+        raise ApiError("A review note is required.")
+
+    current = latest_record(conn, note_id)
+
+    if current is None:
+        raise ApiError("No usable extraction exists for this note.", 404)
+
+    if current["id"] != record_id:
+        raise ApiError(
+            "This extraction is outdated. Fetch the latest extraction before editing.",
+            409,
+        )
+
+    if not isinstance(extraction_data, dict):
+        raise ApiError("'extraction' must be an object.")
+
+    try:
+        parsed = NoteExtraction.model_validate(extraction_data)
+    except ValidationError as exc:
+        raise ApiError(f"Invalid extraction data: {_short(exc)}") from exc
+
+    verified = verify_extraction(parsed, note["normalized_text"])
+
+    old_value = {
+        "record_id": current["id"],
+        "extraction": current["extraction"],
+    }
+    new_value = {
+        "supersedes_record_id": current["id"],
+        "extraction": verified.model_dump(mode="json"),
+    }
+
+    with conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO extracted_records (
+                supersedes_record_id,
+                note_id,
+                model_name,
+                prompt_version,
+                extraction_json,
+                raw_response,
+                status,
+                error_message
+            )
+            VALUES (?, ?, ?, ?, ?, NULL, 'edited', NULL)
+            """,
+            (
+                current["id"],
+                note_id,
+                "human",
+                current["prompt_version"],
+                verified.model_dump_json(),
+            ),
+        )
+        new_record_id = cursor.lastrowid
+
+        conn.execute(
+            """
+            INSERT INTO review_decisions (
+                entity_type, entity_id, action, old_value, new_value, note
+            )
+            VALUES ('extracted_record', ?, 'edit', ?, ?, ?)
+            """,
+            (
+                new_record_id,
+                json.dumps(old_value),
+                json.dumps(new_value),
+                review_note.strip(),
+            ),
+        )
+
+    result = get_record(conn, new_record_id)
+    result["rebuild_required"] = True
+    return result
+
+
+
 def _reusable_record(conn, note_id: int, model: str):
     row = conn.execute(
         "SELECT * FROM extracted_records WHERE note_id = ? AND status = 'valid' "
