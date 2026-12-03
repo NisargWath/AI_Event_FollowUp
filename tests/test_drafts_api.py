@@ -187,3 +187,96 @@ def test_unknown_ids_and_a_bad_mode(client, seeded, install_gemini, extraction_j
     assert client.get("/api/events/999/drafts").status_code == 404
     assert client.post("/api/events/999/drafts").status_code == 404
     assert client.post(f"/api/conversations/{conversation_id}/draft?mode=magic").status_code == 400
+
+
+
+
+def test_editing_a_draft_through_the_api(app, client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    original = client.post(
+        f"/api/conversations/{conversation_id}/draft"
+    ).get_json()
+
+    response = client.put(
+        f"/api/conversations/{conversation_id}/draft",
+        json={
+            "subject": "Updated subject",
+            "body": "Updated email body.",
+            "review_note": "Corrected wording after reviewing the notes.",
+        },
+    )
+
+    assert response.status_code == 200
+    updated = response.get_json()
+    assert updated["id"] == original["id"]
+    assert updated["subject"] == "Updated subject"
+    assert updated["body"] == "Updated email body."
+    assert updated["status"] == "draft"
+
+    audit = rows(
+        app,
+        "SELECT action, old_value, new_value, note FROM review_decisions "
+        "WHERE entity_type = 'draft' AND entity_id = ?",
+        (original["id"],),
+    )[0]
+
+    assert audit[0] == "edit"
+    assert json.loads(audit[1])["subject"] == original["subject"]
+    assert json.loads(audit[2])["subject"] == "Updated subject"
+    assert audit[3] == "Corrected wording after reviewing the notes."
+
+
+def test_edit_draft_api_validation(client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    client.post(f"/api/conversations/{conversation_id}/draft")
+
+    response = client.put(
+        f"/api/conversations/{conversation_id}/draft",
+        json={
+            "subject": "",
+            "body": "Updated body",
+            "review_note": "Correction",
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_edit_draft_api_requires_json_object(client, seeded, install_gemini, extraction_json):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+
+    response = client.put(
+        f"/api/conversations/{conversation_id}/draft",
+        json=["invalid"],
+    )
+
+    assert response.status_code == 400
+
+
+def test_edit_draft_api_missing_draft_returns_404(
+    client, seeded, install_gemini, extraction_json
+):
+    _, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+
+    response = client.put(
+        f"/api/conversations/{conversation_id}/draft",
+        json={
+            "subject": "Subject",
+            "body": "Body",
+            "review_note": "Reason",
+        },
+    )
+
+    assert response.status_code == 404

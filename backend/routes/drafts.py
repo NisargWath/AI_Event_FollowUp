@@ -2,7 +2,7 @@ from flask import Blueprint, current_app, jsonify, request
 
 from ..db import get_db
 from ..services import draft_service
-
+from ..errors import ApiError
 drafts_bp = Blueprint("drafts", __name__)
 
 
@@ -21,6 +21,24 @@ def generate_draft(conversation_id):
 @drafts_bp.get("/api/conversations/<int:conversation_id>/draft")
 def get_draft(conversation_id):
     return jsonify(draft_service.get_draft(get_db(), conversation_id))
+
+
+@drafts_bp.put("/api/conversations/<int:conversation_id>/draft")
+def edit_draft(conversation_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+
+        raise ApiError("Request body must be a JSON object.")
+
+    draft = draft_service.edit_draft(
+        get_db(),
+        conversation_id,
+        data.get("subject"),
+        data.get("body"),
+        data.get("review_note"),
+    )
+    return jsonify(draft)
 
 
 @drafts_bp.post("/api/events/<int:event_id>/drafts")

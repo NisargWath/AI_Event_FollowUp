@@ -57,6 +57,70 @@ def get_draft(conn, conversation_id: int) -> dict:
     return _present(row)
 
 
+def edit_draft(conn, conversation_id: int, subject: str, body: str, review_note: str) -> dict:
+    """Update a draft and audit the human edit."""
+    current = conn.execute(
+        "SELECT * FROM followup_drafts WHERE conversation_id = ?",
+        (conversation_id,),
+    ).fetchone()
+
+    if current is None:
+        raise ApiError("This conversation has no draft yet.", 404)
+
+    if current["status"] != "draft":
+        raise ApiError(
+            f"This draft is {current['status']} and cannot be edited.",
+            409,
+        )
+
+    if not isinstance(subject, str) or not subject.strip():
+        raise ApiError("A non-empty subject is required.")
+
+    if not isinstance(body, str) or not body.strip():
+        raise ApiError("A non-empty body is required.")
+
+    if not isinstance(review_note, str) or not review_note.strip():
+        raise ApiError("A review note is required.")
+
+    old_value = {
+        "subject": current["subject"],
+        "body": current["body"],
+    }
+    new_value = {
+        "subject": subject.strip(),
+        "body": body.strip(),
+    }
+
+    with conn:
+        conn.execute(
+            """
+            UPDATE followup_drafts
+            SET subject = ?, body = ?,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+            WHERE id = ? AND status = 'draft'
+            """,
+            (new_value["subject"], new_value["body"], current["id"]),
+        )
+
+        conn.execute(
+            """
+            INSERT INTO review_decisions (
+                entity_type, entity_id, action, old_value, new_value, note
+            )
+            VALUES ('draft', ?, 'edit', ?, ?, ?)
+            """,
+            (
+                current["id"],
+                json.dumps(old_value),
+                json.dumps(new_value),
+                review_note.strip(),
+            ),
+        )
+
+    return get_draft(conn, conversation_id)
+
+
+
 def list_drafts(conn, event_id: int) -> list[dict]:
     note_service.get_event(conn, event_id)  # 404 if the event is missing
     rows = conn.execute(
