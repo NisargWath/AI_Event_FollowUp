@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Human Review | Kaboom AI{% endblock %}
+
+{% block page_name %}Human Review{% endblock %}
+
+{% block content %}
+<section class="reviews-page">
+
+    <div class="page-heading">
+        <p class="eyebrow">WORKSPACE / HUMAN REVIEW</p>
+        <h1>Human Review</h1>
+        <p>Inspect uncertain AI extractions and CRM matches before proceeding.</p>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>Select Event</h2>
+                <p>Choose an event to inspect its notes and pending review decisions.</p>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="review-event">Event</label>
+            <select id="review-event">
+                <option value="">Loading events...</option>
+            </select>
+        </div>
+
+        <div id="review-message" class="form-message" role="status"></div>
+    </div>
+
+    <div class="review-section">
+        <div class="review-section-heading">
+            <div>
+                <p class="eyebrow">01 / EXTRACTION</p>
+                <h2>Extraction Review</h2>
+                <p>Inspect and correct information extracted from event notes.</p>
+            </div>
+            <span id="extraction-review-count" class="review-count">0 notes</span>
+        </div>
+
+        <div id="extraction-review-list" class="content-card">
+            <p>Select an event to load extraction reviews.</p>
+        </div>
+    </div>
+
+    <div class="review-section">
+        <div class="review-section-heading">
+            <div>
+                <p class="eyebrow">02 / CRM MATCHING</p>
+                <h2>CRM Match Review</h2>
+                <p>Resolve uncertain contact matches and confirm the correct CRM identity.</p>
+            </div>
+            <span id="crm-review-count" class="review-count">0 notes</span>
+        </div>
+
+        <div id="crm-review-list" class="content-card">
+            <p>Select an event to load CRM match reviews.</p>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reviews.js') }}" defer></script>
+{% endblock %}

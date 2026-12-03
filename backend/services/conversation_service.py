@@ -123,3 +123,82 @@ def build_event(conn, event_id: int) -> dict:
         "skipped_notes": skipped,
         "conversations": conversations,
     }
+
+
+
+def refresh_event(conn, event_id: int) -> dict:
+    """Refresh existing conversations from current matches without changing IDs or drafts."""
+    note_service.get_event(conn, event_id)
+
+    usable, skipped = _load_notes(conn, event_id)
+    if not usable:
+        raise ApiError(
+            "No notes have both an extraction and a CRM match yet. Run extraction and matching first.",
+            409,
+        )
+
+    built = build_conversations(usable)
+
+    existing_rows = conn.execute(
+        "SELECT * FROM conversations WHERE event_id = ? ORDER BY id",
+        (event_id,),
+    ).fetchall()
+
+    existing_by_notes = {}
+    for row in existing_rows:
+        note_ids = tuple(sorted(
+            r["id"] for r in conn.execute(
+                "SELECT id FROM event_notes WHERE conversation_id = ?",
+                (row["id"],),
+            ).fetchall()
+        ))
+        existing_by_notes[note_ids] = row
+
+    built_by_notes = {
+        tuple(sorted(conv["note_ids"])): conv
+        for conv in built
+    }
+
+    if set(existing_by_notes) != set(built_by_notes):
+        raise ApiError(
+            "The updated CRM matches change conversation grouping. "
+            "Existing drafts cannot be safely reassigned automatically.",
+            409,
+        )
+
+    with conn:
+        for note_ids, conv in built_by_notes.items():
+            existing = existing_by_notes[note_ids]
+            conn.execute(
+                """
+                UPDATE conversations
+                SET contact_id = ?,
+                    account_id = ?,
+                    topic = ?,
+                    followup_required = ?,
+                    has_conflict = ?,
+                    needs_human_review = ?,
+                    facts_json = ?
+                WHERE id = ? AND event_id = ?
+                """,
+                (
+                    conv["contact_id"],
+                    conv["account_id"],
+                    conv["topic"],
+                    int(conv["followup_required"]),
+                    int(conv["has_conflict"]),
+                    int(conv["needs_human_review"]),
+                    json.dumps(conv["facts"]),
+                    existing["id"],
+                    event_id,
+                ),
+            )
+
+    conversations = list_conversations(conn, event_id)
+    return {
+        "event_id": event_id,
+        "count": len(conversations),
+        "refreshed": True,
+        "skipped_notes": skipped,
+        "conversations": conversations,
+    }

@@ -291,13 +291,22 @@ def list_drafts(conn, event_id: int) -> list[dict]:
     return [_present(row) for row in rows]
 
 
+
 def _context(conn, conversation: dict) -> dict:
     event = note_service.get_event(conn, conversation["event_id"])
     contact = None
+
     if conversation["contact_id"] is not None:
         contact = conn.execute(
-            "SELECT full_name, email FROM contacts WHERE id = ?", (conversation["contact_id"],)
+            "SELECT full_name, email FROM contacts WHERE id = ?",
+            (conversation["contact_id"],)
         ).fetchone()
+
+    person_resolution = conversation["facts"].get("person_resolution") or {}
+
+    if not isinstance(person_resolution, dict):
+        person_resolution = {}
+
     written_name = None
     for note_id in conversation["facts"]["note_ids"]:
         record = extraction_service.latest_record(conn, note_id)
@@ -305,18 +314,28 @@ def _context(conn, conversation: dict) -> dict:
         if name:
             written_name = name
             break
+
+    # Use manually confirmed contact details when the person is not in the CRM.
+    contact_name = contact["full_name"] if contact else None
+    contact_email = contact["email"] if contact else None
+
+    if not contact and person_resolution.get("type") == "new_contact":
+        contact_name = person_resolution.get("name")
+        contact_email = person_resolution.get("email")
+
     opportunities = []
     if conversation["account_id"] is not None:
         rows = conn.execute(
             "SELECT name, stage, product_interest, value_amount, currency, expected_close_date "
             "FROM opportunities WHERE account_id = ? ORDER BY id",
-            (conversation["account_id"],),
+            (conversation["account_id"],)
         ).fetchall()
         opportunities = [dict(r) for r in rows]
+
     return {
         "event": event,
-        "contact_name": contact["full_name"] if contact else None,
-        "contact_email": contact["email"] if contact else None,
+        "contact_name": contact_name,
+        "contact_email": contact_email,
         "written_name": written_name,
         "opportunities": opportunities,
     }
@@ -389,8 +408,21 @@ def generate_draft(conn, conversation_id: int, gemini, mode: str = "gemini") -> 
         terms = unsupported_terms(" ".join(p["text"] for p in paragraphs), selected, event_name)
         if terms:
             warnings.append("Words not found in the facts (check them): " + ", ".join(terms))
-    if conversation["contact_id"] is None and ctx["written_name"]:
+
+    person_resolution = conversation["facts"].get("person_resolution") or {}
+    manually_confirmed = (
+        isinstance(person_resolution, dict)
+        and person_resolution.get("type") == "new_contact"
+    )
+
+    if (
+        conversation["contact_id"] is None
+        and not manually_confirmed
+        and ctx["written_name"]
+    ):
         warnings.append("The contact is not confirmed, so the greeting uses the name as written in the note.")
+
+
     if not (selected["promises"] or selected["requests"]):
         warnings.append("No customer-facing facts were found, so this draft is only a skeleton.")
 
@@ -409,7 +441,9 @@ def generate_draft(conn, conversation_id: int, gemini, mode: str = "gemini") -> 
             "name": ctx["contact_name"] or ctx["written_name"],
             "email": ctx["contact_email"],
             "email_missing": not ctx["contact_email"],
-            "contact_confirmed": conversation["contact_id"] is not None,
+            "contact_confirmed": (
+    conversation["contact_id"] is not None or manually_confirmed
+),
         },
         "gated": conversation["needs_human_review"],
         "gate_reasons": review_reasons,

@@ -1,0 +1,88 @@
+{% extends "base.html" %} {% block title %}Follow-up Drafts | Kaboom AI{%
+endblock %} {% block page_name %}Follow-up Drafts{% endblock %} {% block content
+%}
+<section class="page-heading">
+  <div>
+    <h1>Follow-up Drafts</h1>
+    <p>Generate, review, edit and approve grounded follow-up emails.</p>
+  </div>
+</section>
+
+<section class="draft-toolbar">
+  <div class="draft-event-control">
+    <label for="draft-event">Select Event</label>
+    <select id="draft-event">
+      <option value="">Loading events...</option>
+    </select>
+  </div>
+
+  <div class="draft-generation-controls">
+    <label for="draft-mode">Generation method</label>
+    <select id="draft-mode">
+      <option value="template">Template (offline)</option>
+      <option value="gemini">Gemini AI</option>
+    </select>
+
+    <button id="generate-drafts" class="primary-button" type="button">
+      Generate Drafts
+    </button>
+    <button id="export-drafts" class="secondary-button" type="button" disabled>
+      Download CSV
+    </button>
+  </div>
+</section>
+
+<div id="draft-message" class="form-message" role="status"></div>
+
+<section class="draft-stats">
+  <div class="draft-stat">
+    <span>Total Drafts</span>
+    <strong id="draft-total">0</strong>
+  </div>
+  <div class="draft-stat">
+    <span>Pending</span>
+    <strong id="draft-pending">0</strong>
+  </div>
+  <div class="draft-stat">
+    <span>Approved</span>
+    <strong id="draft-approved">0</strong>
+  </div>
+  <div class="draft-stat">
+    <span>Sent</span>
+    <strong id="draft-sent">0</strong>
+  </div>
+</section>
+
+<section class="draft-workspace">
+  <div class="draft-list-panel">
+    <div class="section-heading">
+      <h2>Generated Drafts</h2>
+      <span id="draft-count">0 drafts</span>
+    </div>
+    <div id="draft-list">
+      <p class="draft-empty">Select an event to view its drafts.</p>
+    </div>
+  </div>
+
+  <div class="draft-editor-panel">
+    <div class="section-heading">
+      <h2>Email Editor</h2>
+      <span id="editor-status">No draft selected</span>
+    </div>
+
+    <div id="draft-editor">
+      <div class="draft-empty">
+        Select a draft from the list to review and edit its email.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="draft-safety-note">
+  <strong>Human approval required.</strong>
+  Drafts are never sent automatically. Marking a draft as sent only updates its
+  status.
+</div>
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/drafts.js') }}"></script>
+{% endblock %}

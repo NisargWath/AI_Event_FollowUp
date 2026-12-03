@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Event Details | Kaboom AI{% endblock %}
+
+{% block page_name %}Event Details{% endblock %}
+
+{% block content %}
+<section class="event-detail-page">
+
+    <a href="/events" class="back-link">← Back to Events</a>
+
+    <div class="page-heading">
+        <p class="eyebrow">WORKSPACE / EVENTS / DETAILS</p>
+        <h1 id="event-title">Loading event...</h1>
+        <p id="event-metadata">Loading event information...</p>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>Add Notes</h2>
+                <p>Capture conversations and important information from this event.</p>
+            </div>
+        </div>
+
+        <form id="add-notes-form" class="event-form">
+            <div class="form-group">
+                <label for="notes-text">Type or paste notes</label>
+                <textarea
+                    id="notes-text"
+                    rows="7"
+                    placeholder="Paste your event notes here..."
+                ></textarea>
+                <p class="field-hint">
+                    Separate individual notes using blank lines.
+                </p>
+            </div>
+
+            <div id="notes-message" class="form-message" role="status"></div>
+
+            <button type="submit" class="primary-button">
+                + Add Notes
+            </button>
+        </form>
+
+        <div class="upload-divider">OR UPLOAD FILES</div>
+
+        <form id="upload-notes-form" class="event-form">
+            <div class="form-group">
+                <label for="note-files">Choose files</label>
+                <input type="file" id="note-files" name="file" multiple>
+                <p class="field-hint">You can upload up to 10 files per request.</p>
+            </div>
+
+            <div id="upload-message" class="form-message" role="status"></div>
+
+            <button type="submit" class="secondary-button">
+                Upload Files
+            </button>
+        </form>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>Collected Notes</h2>
+                <p id="notes-count">Loading notes...</p>
+            </div>
+        </div>
+
+        <div id="notes-list">
+            <p>Loading notes...</p>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.EVENT_ID = {{ event_id | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/event_detail.js') }}" defer></script>
+{% endblock %}

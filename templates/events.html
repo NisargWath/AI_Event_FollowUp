@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Events | Kaboom AI{% endblock %}
+
+{% block page_name %}Events{% endblock %}
+
+{% block content %}
+<section class="events-page">
+
+    <div class="page-heading">
+        <p class="eyebrow">WORKSPACE / EVENTS</p>
+        <h1>Events</h1>
+        <p>Manage your events and organize the notes collected from them.</p>
+    </div>
+
+    <div class="content-card create-event-card">
+        <div class="section-heading">
+            <div>
+                <h2>Create New Event</h2>
+                <p>Add an event to start organizing your follow-ups.</p>
+            </div>
+        </div>
+
+        <form id="create-event-form" class="event-form">
+            <div class="form-group">
+                <label for="event-name">Event Name *</label>
+                <input
+                    type="text"
+                    id="event-name"
+                    name="name"
+                    maxlength="200"
+                    placeholder="e.g. Industry Connect Summit 2026"
+                    required
+                >
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="event-date">Event Date</label>
+                    <input type="date" id="event-date" name="event_date">
+                </div>
+
+                <div class="form-group">
+                    <label for="event-location">Location</label>
+                    <input
+                        type="text"
+                        id="event-location"
+                        name="location"
+                        maxlength="200"
+                        placeholder="e.g. Mumbai"
+                    >
+                </div>
+            </div>
+
+            <div id="event-form-message" class="form-message" role="status"></div>
+
+            <button type="submit" class="primary-button">
+                + Create Event
+            </button>
+        </form>
+    </div>
+
+    <div class="content-card events-table-card">
+        <div class="section-heading">
+            <div>
+                <h2>All Events</h2>
+                <p id="event-list-description">Loading your events...</p>
+            </div>
+        </div>
+
+        <div id="events-list">
+            <p>Loading events...</p>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/events.js') }}" defer></script>
+{% endblock %}

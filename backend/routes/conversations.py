@@ -11,6 +11,10 @@ def build_conversations(event_id):
     return jsonify(conversation_service.build_event(get_db(), event_id))
 
 
+@conversations_bp.post("/api/events/<int:event_id>/conversations/refresh")
+def refresh_conversations(event_id):
+    return jsonify(conversation_service.refresh_event(get_db(), event_id))
+
 @conversations_bp.get("/api/events/<int:event_id>/conversations")
 def list_conversations(event_id):
     conversations = conversation_service.list_conversations(get_db(), event_id)

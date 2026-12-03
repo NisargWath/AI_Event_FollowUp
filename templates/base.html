@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101827">
+
+    <title>{% block title %}Kaboom AI{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+    <div class="app-shell">
+
+        <aside class="sidebar">
+            <a href="/" class="brand">
+                <span class="brand-icon">K</span>
+                <span>KABOOM<span class="brand-highlight"> AI</span></span>
+            </a>
+
+            <div class="sidebar-label">WORKSPACE</div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                    <span>◫</span> Overview
+                </a>
+                <a href="/events" class="nav-link {% if request.path == '/events' or request.path.startswith('/events/') %}active{% endif %}">
+                    <span>▤</span> Events
+                </a>
+                <a href="/conversations" class="nav-link {% if request.path == '/conversations' %}active{% endif %}">
+                    <span>☷</span> Conversations
+                </a>
+                <a href="/reviews" class="nav-link {% if request.path == '/reviews' %}active{% endif %}">
+                    <span>✓</span> Human Review
+                </a>
+                <a href="/drafts" class="nav-link {% if request.path == '/drafts' %}active{% endif %}">
+                    <span>✉</span> Follow-up Drafts
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator"></div>
+                <span>AI Workspace</span>
+                <span class="online-label">ONLINE</span>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div>
+                    <span class="breadcrumb">Workspace</span>
+                    <span class="breadcrumb-divider">/</span>
+                    <span class="breadcrumb-current">
+                        {% block page_name %}Overview{% endblock %}
+                    </span>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="topbar-status">
+                        <span class="status-indicator"></span>
+                        System ready
+                    </span>
+                </div>
+            </header>
+
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

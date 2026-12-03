@@ -381,3 +381,38 @@ def test_draft_review_api_validation(client, seeded, install_gemini, extraction_
         f"{base}/reject",
         json={"review_note": "Cannot reject now."},
     ).status_code == 409
+
+
+
+def test_event_drafts_csv_export(
+    app, client, seeded, install_gemini, extraction_json
+):
+    event_id, (conversation_id,) = make_conversations(
+        client, install_gemini, extraction_json, [RAHUL]
+    )
+    install_gemini([GOOD_BODY])
+
+    draft = client.post(
+        f"/api/conversations/{conversation_id}/draft"
+    ).get_json()
+
+    response = client.get(
+        f"/api/events/{event_id}/drafts/export"
+    )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+    assert f"event_{event_id}_drafts.csv" in response.headers["Content-Disposition"]
+    assert "subject" in response.text
+    assert "body" in response.text
+    assert draft["subject"] in response.text
+    assert draft["status"] in response.text
+
+    # Export must not change the draft's status.
+    current = client.get(
+        f"/api/conversations/{conversation_id}/draft"
+    ).get_json()
+    assert current["status"] == "draft"
+
+    missing = client.get("/api/events/999999/drafts/export")
+    assert missing.status_code == 404

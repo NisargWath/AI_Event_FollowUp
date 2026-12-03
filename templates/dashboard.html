@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Kaboom AI{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+    <div class="page-heading">
+        <p class="eyebrow">WORKSPACE OVERVIEW</p>
+        <h1>Welcome to Kaboom AI</h1>
+        <p>Manage your event notes, conversations and follow-ups.</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>Total Events</span>
+            <h2 id="total-events">—</h2>
+        </div>
+        <div class="stat-card">
+            <span>Total Notes</span>
+            <h2 id="total-notes">—</h2>
+        </div>
+        <div class="stat-card">
+            <span>Pending Reviews</span>
+            <h2 id="pending-reviews">—</h2>
+        </div>
+        <div class="stat-card">
+            <span>Follow-ups</span>
+            <h2 id="followups">—</h2>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <h2>Recent Events</h2>
+        <div id="recent-events">
+            <p>Loading events...</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}
