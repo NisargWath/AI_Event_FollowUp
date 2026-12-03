@@ -40,6 +40,8 @@ Kaboom AI helps organize that information and prepare follow-ups while keeping t
 
 The application uses a Flask application with a Jinja2/HTML/CSS/JavaScript interface. Backend responsibilities are separated into route handlers and service modules.
 
+![Kaboom AI system architecture](docs/architecture-v2.png)
+
 High-level processing flow:
 
 ```text
