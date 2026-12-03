@@ -1,0 +1,934 @@
+{
+  "evaluation": "Kaboom AI offline pipeline evaluation",
+  "version": 1,
+  "method": "Deterministic extraction snapshots; real matching, conversation and priority services",
+  "selected_cases": [
+    "C01",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C14",
+    "C15",
+    "C17",
+    "C18",
+    "C23",
+    "C24"
+  ],
+  "case_count": 15,
+  "note_count": 21,
+  "note_metrics": {
+    "match_status": {
+      "correct": 21,
+      "total": 21,
+      "accuracy_percent": 100.0
+    },
+    "auto_match_contact_id": {
+      "correct": 11,
+      "total": 11,
+      "accuracy_percent": 100.0
+    },
+    "auto_match_account_id": {
+      "correct": 11,
+      "total": 11,
+      "accuracy_percent": 100.0
+    },
+    "safe_handoff": {
+      "correct": 8,
+      "total": 8,
+      "accuracy_percent": 100.0
+    },
+    "candidate_recall": {
+      "correct": 6,
+      "total": 6,
+      "accuracy_percent": 100.0
+    }
+  },
+  "conversation_metrics": {
+    "grouping": {
+      "correct": 15,
+      "total": 15,
+      "accuracy_percent": 100.0
+    },
+    "followup_required": {
+      "correct": 15,
+      "total": 15,
+      "accuracy_percent": 100.0
+    },
+    "needs_human_review": {
+      "correct": 15,
+      "total": 15,
+      "accuracy_percent": 100.0
+    },
+    "has_conflict": {
+      "correct": 15,
+      "total": 15,
+      "accuracy_percent": 100.0
+    },
+    "priority_tier": {
+      "correct": 11,
+      "total": 15,
+      "accuracy_percent": 73.33
+    }
+  },
+  "note_results": [
+    {
+      "note_id": "N01",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 1,
+        "account_id": 1,
+        "candidate_contact_ids": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 1,
+        "account_id": 1
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N03",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 7,
+        "account_id": 2,
+        "candidate_contact_ids": [
+          7
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 7,
+        "account_id": 2
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N04",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 13,
+        "account_id": 5,
+        "candidate_contact_ids": [
+          13
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 13,
+        "account_id": 5
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N05",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 18,
+        "account_id": 7,
+        "candidate_contact_ids": [
+          18
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 18,
+        "account_id": 7
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N06",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 20,
+        "account_id": 8,
+        "candidate_contact_ids": [
+          20
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 20,
+        "account_id": 8
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N07",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 10,
+        "account_id": 3,
+        "candidate_contact_ids": [
+          10
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 10,
+        "account_id": 3
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N08",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          5,
+          27
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N09",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          7
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 7,
+        "account_id": 2
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N10",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": 2,
+        "candidate_contact_ids": [
+          4,
+          3
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 4,
+        "account_id": 2
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N12",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": 1,
+        "candidate_contact_ids": [
+          3
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 3,
+        "account_id": 1
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N13",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          20
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 20,
+        "account_id": 8
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N14",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 12,
+        "account_id": 4,
+        "candidate_contact_ids": [
+          12
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 12,
+        "account_id": 4
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N16",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 7,
+        "account_id": 2,
+        "candidate_contact_ids": [
+          7
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 7,
+        "account_id": 2
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N18",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          20
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 20,
+        "account_id": 8
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N19",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N24",
+      "actual": {
+        "match_status": "no_match",
+        "contact_id": null,
+        "account_id": 9,
+        "candidate_contact_ids": []
+      },
+      "expected": {
+        "match_status": "no_match",
+        "contact_id": null,
+        "account_id": 9
+      },
+      "checks": {
+        "match_status": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N26",
+      "actual": {
+        "match_status": "no_match",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": []
+      },
+      "expected": {
+        "match_status": "no_match",
+        "contact_id": null,
+        "account_id": null
+      },
+      "checks": {
+        "match_status": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N27",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 15,
+        "account_id": 5,
+        "candidate_contact_ids": [
+          15
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 15,
+        "account_id": 5
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N30",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 26,
+        "account_id": null,
+        "candidate_contact_ids": [
+          26
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 26,
+        "account_id": null
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N33",
+      "actual": {
+        "match_status": "needs_review",
+        "contact_id": null,
+        "account_id": null,
+        "candidate_contact_ids": [
+          15
+        ]
+      },
+      "expected": {
+        "match_status": "needs_review",
+        "contact_id": 15,
+        "account_id": 5
+      },
+      "checks": {
+        "match_status": true,
+        "safe_handoff": true,
+        "candidate_recall": true
+      },
+      "passed": true
+    },
+    {
+      "note_id": "N34",
+      "actual": {
+        "match_status": "auto_matched",
+        "contact_id": 26,
+        "account_id": null,
+        "candidate_contact_ids": [
+          26
+        ]
+      },
+      "expected": {
+        "match_status": "auto_matched",
+        "contact_id": 26,
+        "account_id": null
+      },
+      "checks": {
+        "match_status": true,
+        "auto_match_contact_id": true,
+        "auto_match_account_id": true
+      },
+      "passed": true
+    }
+  ],
+  "conversation_results": [
+    {
+      "case_id": "C01",
+      "notes": [
+        "N01"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C03",
+      "notes": [
+        "N04"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C04",
+      "notes": [
+        "N07"
+      ],
+      "actual": {
+        "followup_required": false,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "none"
+      },
+      "expected": {
+        "followup_required": false,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "none"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C05",
+      "notes": [
+        "N05"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C06",
+      "notes": [
+        "N19"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": false
+      },
+      "passed": false
+    },
+    {
+      "case_id": "C07",
+      "notes": [
+        "N08"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": false
+      },
+      "passed": false
+    },
+    {
+      "case_id": "C08",
+      "notes": [
+        "N10"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C09",
+      "notes": [
+        "N12"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C10",
+      "notes": [
+        "N14"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C14",
+      "notes": [
+        "N24"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": false
+      },
+      "passed": false
+    },
+    {
+      "case_id": "C15",
+      "notes": [
+        "N26"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": false
+      },
+      "passed": false
+    },
+    {
+      "case_id": "C17",
+      "notes": [
+        "N03",
+        "N09",
+        "N16"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "high"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C18",
+      "notes": [
+        "N06",
+        "N13",
+        "N18"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": "medium"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C23",
+      "notes": [
+        "N27",
+        "N33"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "medium"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C24",
+      "notes": [
+        "N30",
+        "N34"
+      ],
+      "actual": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "expected": {
+        "followup_required": true,
+        "needs_human_review": false,
+        "has_conflict": false,
+        "priority_tier": "low"
+      },
+      "checks": {
+        "grouping": true,
+        "followup_required": true,
+        "needs_human_review": true,
+        "has_conflict": true,
+        "priority_tier": true
+      },
+      "passed": true
+    }
+  ]
+}
