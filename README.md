@@ -6,7 +6,7 @@
 
 ## Demo video
 
-https://youtu.be/uVI2oyiXjIs
+https://youtu.be/F2L0iLB0jdo
 
 The demo provides a detailed walkthrough of the complete application workflow, from event notes and CRM matching to conversation grouping, grounded follow-up drafts, priority scoring, human review, and CSV export. The video is slightly longer to cover the implementation in detail. For a smoother viewing experience, watching at **1.25x or 1.5x speed** is recommended.
 
