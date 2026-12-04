@@ -1,69 +1,75 @@
-{% extends "base.html" %}
-
-{% block title %}Conversations | Kaboom AI{% endblock %}
-
-{% block page_name %}Conversations{% endblock %}
-
-{% block content %}
+{% extends "base.html" %} {% block title %}Conversations | Kaboom AI{% endblock
+%} {% block page_name %}Conversations{% endblock %} {% block content %}
 <section class="conversations-page">
+  <div class="page-heading">
+    <p class="eyebrow">WORKSPACE / CONVERSATIONS</p>
+    <h1>Conversations</h1>
+    <p>Group event notes by contact and identify the follow-ups that matter.</p>
+  </div>
 
-    <div class="page-heading">
-        <p class="eyebrow">WORKSPACE / CONVERSATIONS</p>
-        <h1>Conversations</h1>
-        <p>Group event notes by contact and identify the follow-ups that matter.</p>
+  <!-- Build Conversations -->
+  <div class="content-card build-conversations-card">
+    <div class="section-heading">
+      <div>
+        <h2>Build Conversations</h2>
+        <p>
+          Organize extracted and CRM-matched notes into customer conversations.
+        </p>
+      </div>
+
+      <span class="conversation-build-icon">↗</span>
     </div>
 
-    <div class="content-card">
-        <div class="section-heading">
-            <div>
-                <h2>Build Conversations</h2>
-                <p>Select an event to build conversations from its extracted and CRM-matched notes.</p>
-            </div>
-        </div>
+    <form id="build-conversations-form" class="conversation-controls">
+      <div class="form-group">
+        <label for="conversation-event">Select Event</label>
 
-        <form id="build-conversations-form" class="conversation-controls">
-            <div class="form-group">
-                <label for="conversation-event">Select Event</label>
-                <select id="conversation-event" required>
-                    <option value="">Loading events...</option>
-                </select>
-            </div>
+        <select id="conversation-event" required>
+          <option value="">Loading events...</option>
+        </select>
+      </div>
 
-            <button type="submit" class="primary-button">
-                Build Conversations
-            </button>
-        </form>
+      <button type="submit" class="primary-button">Build Conversations</button>
+    </form>
 
-        <div id="conversation-message" class="form-message" role="status"></div>
+    <div
+      id="conversation-message"
+      class="form-message"
+      role="status"
+      aria-live="polite"
+    ></div>
+  </div>
+
+  <!-- Conversation List -->
+  <div class="content-card conversation-list-panel">
+    <div class="conversation-list-heading">
+      <div>
+        <p class="eyebrow">CUSTOMER INTERACTIONS</p>
+        <h2>Conversation List</h2>
+        <p id="conversation-count">Select an event to view conversations.</p>
+      </div>
     </div>
 
-    <div class="content-card">
-        <div class="section-heading">
-            <div>
-                <h2>Conversation List</h2>
-                <p id="conversation-count">Select an event to view conversations.</p>
-            </div>
-        </div>
+    <div id="conversations-list">
+      <p>Select an event above to get started.</p>
+    </div>
+  </div>
 
-        <div id="conversations-list">
-            <p>Select an event above to get started.</p>
-        </div>
+  <!-- Skipped Notes -->
+  <div class="content-card skipped-notes-panel" id="skipped-notes-card" hidden>
+    <div class="section-heading">
+      <div>
+        <h2>Notes Not Included</h2>
+        <p>These notes need further processing before they can be grouped.</p>
+      </div>
     </div>
 
-    <div class="content-card" id="skipped-notes-card" hidden>
-        <div class="section-heading">
-            <div>
-                <h2>Notes Not Included</h2>
-                <p>These notes need further processing before they can be grouped.</p>
-            </div>
-        </div>
-
-        <div id="skipped-notes-list"></div>
-    </div>
-
+    <div id="skipped-notes-list"></div>
+  </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/conversations.js') }}" defer></script>
+{% endblock %} {% block scripts %}
+<script
+  src="{{ url_for('static', filename='js/conversations.js') }}"
+  defer
+></script>
 {% endblock %}

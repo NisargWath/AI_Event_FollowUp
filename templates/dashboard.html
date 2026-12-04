@@ -1,43 +1,54 @@
-{% extends "base.html" %}
-
-{% block title %}Dashboard | Kaboom AI{% endblock %}
-
+{% extends "base.html" %} {% block title %}Dashboard | Kaboom AI{% endblock %}
 {% block content %}
 <section class="dashboard">
-    <div class="page-heading">
-        <p class="eyebrow">WORKSPACE OVERVIEW</p>
-        <h1>Welcome to Kaboom AI</h1>
-        <p>Manage your event notes, conversations and follow-ups.</p>
+  <div class="page-heading">
+    <p class="eyebrow">WORKSPACE OVERVIEW</p>
+    <h1>Welcome to Kaboom AI</h1>
+    <p>Manage your event notes, conversations and follow-ups.</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Events</span>
+      <h2 id="total-events">—</h2>
     </div>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <span>Total Events</span>
-            <h2 id="total-events">—</h2>
-        </div>
-        <div class="stat-card">
-            <span>Total Notes</span>
-            <h2 id="total-notes">—</h2>
-        </div>
-        <div class="stat-card">
-            <span>Pending Reviews</span>
-            <h2 id="pending-reviews">—</h2>
-        </div>
-        <div class="stat-card">
-            <span>Follow-ups</span>
-            <h2 id="followups">—</h2>
-        </div>
+    <div class="stat-card">
+      <span>Total Notes</span>
+      <h2 id="total-notes">—</h2>
     </div>
 
-    <div class="content-card">
+    <div class="stat-card">
+      <span>Pending Reviews</span>
+      <h2 id="pending-reviews">—</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Follow-ups</span>
+      <h2 id="followups">—</h2>
+    </div>
+  </div>
+
+  <!-- Recent Events -->
+  <section class="recent-events-section">
+    <div class="recent-events-heading">
+      <div>
+        <p class="eyebrow">YOUR WORKSPACE</p>
         <h2>Recent Events</h2>
-        <div id="recent-events">
-            <p>Loading events...</p>
-        </div>
-    </div>
-</section>
-{% endblock %}
+        <p class="recent-events-subtitle">Pick up where you left off.</p>
+      </div>
 
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+      <a href="/events" class="recent-events-view-all"> View all events → </a>
+    </div>
+
+    <div id="recent-events" aria-live="polite">
+      <p class="recent-events-message">Loading your recent events...</p>
+    </div>
+  </section>
+</section>
+{% endblock %} {% block scripts %}
+<script
+  src="{{ url_for('static', filename='js/dashboard.js') }}"
+  defer
+></script>
 {% endblock %}
