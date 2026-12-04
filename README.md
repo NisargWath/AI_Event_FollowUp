@@ -1,119 +1,22 @@
-# Kaboom AI — Post-Event Follow-Up Assistant
+# Kaboom AI Take-Home: 3.3 — AI Post-Event Follow-Up Assistant
 
-An AI-assisted workflow that turns unstructured event and networking notes into **prioritized, evidence-grounded follow-up email drafts**. The application combines LLM-based information extraction with deterministic CRM matching, conversation grouping, explainable prioritization, and a human review workflow.
+- **Name:** Nisarg Wath
+- **College and Roll Number:** COEP Technological University — 642403014
+- **Problem:** 3.3 — AI Post-Event Follow-Up Assistant
 
-> **Important:** Drafts are not sent automatically. Users review and approve drafts in the application. The “Mark as Sent” action records a status change; it does not send an email.
+## Demo video
 
-## Problem
+[Add your 2–3 minute screen recording with voice here]
 
-After conferences, exhibitions, and customer meetings, sales representatives often have notes in different formats and need to remember who they met, what each person requested, and which commitments need attention. Manually organizing these notes is time-consuming, and important context or conflicting information can be missed.
-
-Kaboom AI helps organize that information and prepare follow-ups while keeping the representative in control.
-
-## What the application does
-
-1. Create an event and add notes from conversations.
-2. Extract text from supported files and normalize the content.
-3. Use Google Gemini to extract structured facts from the notes.
-4. Match extracted people and organizations against a synthetic CRM.
-5. Group related notes into conversations and identify conflicts or review requirements.
-6. Generate follow-up email drafts grounded in the extracted facts.
-7. Calculate an explainable priority score for each follow-up.
-8. Let a human review, edit, approve, reject, or mark a draft as sent.
-9. Export event drafts to CSV.
-
-## Features
-
-- **Event and note management:** Create events, add typed notes, and upload supported files.
-- **File ingestion:** TXT, Markdown, PDF, DOCX, PNG, JPG, and JPEG.
-- **Text extraction:** PyMuPDF for text-based PDFs and python-docx for DOCX files. Scanned PDFs are not supported by the current PDF extraction flow.
-- **Image OCR:** Optional EasyOCR support for image notes. Install the OCR extra as described below.
-- **Structured extraction:** Gemini extracts people, organizations, topics, requests, promises, deadlines, urgency, and other follow-up facts into validated structured data.
-- **CRM matching:** Exact, normalized, alias-aware, and fuzzy matching with confidence information and human review for uncertain matches.
-- **Conversation grouping:** Consolidates related notes and preserves information needed for review, including conflicting commitments or budget statements.
-- **Grounded draft generation:** Gemini or deterministic template mode generates drafts from selected facts. Evidence references and withheld conflicting details are retained in draft grounding metadata.
-- **Explainable prioritization:** A rule-based priority engine uses signals such as urgency, promises, deadlines, customer requests, and open CRM opportunities, and records the reason for the score.
-- **Human review:** Review extraction and contact matches, edit drafts, and manage draft status.
-- **CSV export:** Download an event's follow-up drafts with status and priority information.
-
-## Architecture
-
-The application uses a Flask application with a Jinja2/HTML/CSS/JavaScript interface. Backend responsibilities are separated into route handlers and service modules.
-
-![Kaboom AI system architecture](docs/architecture-v2.png)
-
-High-level processing flow:
-
-```text
-Event notes and files
-        |
-        v
-Ingestion and text extraction
-        |
-        v
-Gemini structured information extraction
-        |
-        v
-CRM matching and confidence review
-        |
-        v
-Conversation grouping and conflict detection
-        |
-        v
-Grounded email draft generation
-        |
-        v
-Rule-based priority scoring
-        |
-        v
-Human review, edit and approval
-        |
-        v
-CSV export / status tracking
-
-SQLite stores events, notes, synthetic CRM records,
-extracted information, conversations and drafts.
-```
-
-### Main technologies
-
-| Area | Technology |
-|---|---|
-| Backend | Python, Flask |
-| Frontend | Jinja2, HTML, CSS, JavaScript |
-| Database | SQLite |
-| LLM | Google Gemini API via `google-genai` |
-| Structured validation | Pydantic |
-| CRM fuzzy matching | RapidFuzz |
-| PDF extraction | PyMuPDF |
-| DOCX extraction | python-docx |
-| Optional image OCR | EasyOCR |
-| Tests | pytest |
-
-## Repository structure
-
-```text
-.
-├── app.py
-├── backend/
-│   ├── routes/          # Flask API and page routes
-│   ├── services/        # Extraction, matching, grouping, drafts, priority
-│   ├── config.py
-│   ├── db.py
-│   └── ...
-├── data/                # Local SQLite database
-├── eval/                # Evaluation data and expected labels
-├── docs/                # Project documentation and diagrams
-├── static/              # CSS and JavaScript
-├── templates/           # Jinja2 pages
-├── tests/               # Automated tests
-├── uploads/             # Upload workspace
-├── .env.example
-├── requirements.txt
-└── requirements-ocr.txt
-```
+The demo covers the complete workflow, from event notes and CRM matching to conversation grouping, grounded follow-up drafts, priority scoring, human review, and CSV export.
 
 ## Setup
+
+### Prerequisites
+
+- Python 3.11 or later
+- Git
+- Gemini API key (required for live Gemini-powered extraction and draft generation)
 
 ### 1. Clone the repository
 
@@ -124,8 +27,6 @@ cd kaboom-3.3-coep-642403014
 
 ### 2. Create and activate a virtual environment
 
-Python 3.11+ is recommended.
-
 **macOS / Linux**
 
 ```bash
@@ -133,146 +34,379 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
-**Windows PowerShell**
+**Windows**
 
-```powershell
-py -m venv venv
-.\venv\Scripts\Activate.ps1
+```bash
+python -m venv venv
+venv\Scripts\activate
 ```
 
 ### 3. Install dependencies
 
 ```bash
-python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 ### 4. Configure environment variables
 
-Create a local `.env` file from the example:
-
-**macOS / Linux**
+Create your local environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-**Windows PowerShell**
+Add your Gemini API key to `.env` using the variable name specified in `.env.example`.
 
-```powershell
-Copy-Item .env.example .env
-```
+Never commit API keys or other secrets.
 
-Add your Google Gemini API key to `.env`:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.5-flash-lite
-DATABASE_PATH=data/followup.db
-UPLOAD_FOLDER=uploads
-MAX_UPLOAD_MB=10
-```
-
-The model can be changed using `GEMINI_MODEL`. Keep the real `.env` file private; it should not be committed to Git.
-
-### 5. Optional: enable image OCR
-
-Image OCR is optional and is not required to start the application or run the standard test suite.
-
-```bash
-pip install -r requirements-ocr.txt
-```
-
-The first OCR use may download EasyOCR model files. The current OCR service is configured for English.
-
-## Run the application
-
-From the repository root, with the virtual environment activated:
+### 5. Run the application
 
 ```bash
 python app.py
 ```
 
-Or run it through Flask:
+Open the application at:
 
-```bash
-flask --app app run
+```text
+http://127.0.0.1:5000
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+## How to run the demo
 
-The SQLite database is created/initialized by the application using the configured `DATABASE_PATH`.
+The application uses a synthetic CRM dataset and preloaded event data to demonstrate the end-to-end workflow.
 
-## Typical workflow
+1. Open the dashboard to view event statistics and recent events.
+2. Navigate to **Events** and select an existing event, such as TechExpo India 2026.
+3. Navigate to **Conversations** to inspect the conversations generated from extracted and CRM-matched notes.
+4. Review customer conversations, follow-up requirements, and any detected conflicts.
+5. Navigate to **Follow-up Drafts** to inspect the generated email drafts.
+6. Explore the priority queue and understand why each draft has been assigned its priority.
+7. Navigate to **Human Review** to inspect drafts requiring human attention and review their grounding information.
+8. Export the follow-up drafts using the CSV export functionality.
 
-1. Open the application and create an event.
-2. Add typed notes or upload supported note files.
-3. Review extracted information and resolve uncertain CRM matches.
-4. Build conversations for the event.
-5. Open the follow-up drafts page and generate drafts using Gemini or template mode.
-6. Review the priority score and its explanation.
-7. Inspect grounding information, resolve conflicts, and edit the draft where needed.
-8. Approve or reject the draft. Use “Mark as Sent” only to record that it was sent outside the application.
-9. Export the event's drafts as a CSV file.
+For live Gemini-powered extraction or draft generation, configure a valid Gemini API key.
 
-## Draft generation and safety
+**Important:** Existing conversations with associated drafts are protected from rebuilding to avoid invalidating existing draft associations. The application does not automatically send emails. Draft approval and status updates remain part of the human review workflow.
 
-The application supports two draft generation modes:
+## How to run the evaluation set and your results
 
-- **Gemini mode:** Uses the configured Gemini model to write email paragraphs from selected facts, then validates the generated content against those facts.
-- **Template mode:** Produces deterministic draft text from the selected facts without calling the LLM for draft writing.
+The project includes an offline evaluation dataset and deterministic evaluation pipeline.
 
-Draft grounding metadata records selected promises and requests, evidence references, withheld conflicting information, recipient confirmation, warnings, and human-review gate details.
-
-When information conflicts—for example, two different deadlines for the same promise or contradictory budget statements—the application can flag the conversation for human review and withhold the conflicting detail from the generated email. A generated draft remains a draft; generation does not send an email.
-
-## Configuration
-
-The main settings are read from environment variables. See `.env.example` for the complete list.
-
-| Variable | Purpose |
-|---|---|
-| `GEMINI_API_KEY` | Google Gemini API key |
-| `GEMINI_MODEL` | Gemini model name |
-| `SECRET_KEY` | Flask secret key |
-| `FLASK_ENV` | Environment mode |
-| `LOG_LEVEL` | Application logging level |
-| `DATABASE_PATH` | SQLite database path |
-| `UPLOAD_FOLDER` | Upload workspace path |
-| `MAX_UPLOAD_MB` | Maximum request upload size in MB |
-
-## Tests
-
-Run the standard test suite from the repository root:
+Run the evaluation using:
 
 ```bash
-pytest -q
+PYTHONPATH=. python eval/run_evaluation.py
 ```
 
-Optional OCR and live Gemini tests are marked separately and are not part of the default test run. The pytest configuration documents the opt-in markers. The last full test run recorded during development completed with **516 passed, 3 skipped**; rerun the command above to verify the current checkout.
+The evaluation uses synthetic CRM data and deterministic extraction snapshots. It exercises the actual CRM matching, conversation grouping, and priority services without requiring a live Gemini API call.
 
-## Data and privacy notes
+### Evaluation results
 
-- The project uses synthetic CRM and event data for development and demonstration.
-- The default database is a local SQLite file.
-- Uploaded files are processed by the ingestion service; extracted text is stored as event-note content.
-- Gemini-powered extraction and draft generation send the relevant text/context to the configured Google Gemini API. Do not use confidential customer information in a demo or test environment unless your organization's data-handling requirements permit it.
-- Keep API keys and local environment files out of version control.
+| Metric                 |         Result |
+| ---------------------- | -------------: |
+| Notes evaluated        |             21 |
+| Match status accuracy  |   21/21 — 100% |
+| Contact auto-matching  |   11/11 — 100% |
+| Account auto-matching  |   11/11 — 100% |
+| Safe handoff           |     8/8 — 100% |
+| Candidate recall       |     6/6 — 100% |
+| Conversation grouping  |   15/15 — 100% |
+| Follow-up requirement  |   15/15 — 100% |
+| Human review detection |   15/15 — 100% |
+| Conflict detection     |   15/15 — 100% |
+| Priority tier accuracy | 11/15 — 73.33% |
 
-## Current limitations
+The evaluation covers 15 selected conversations containing 21 notes.
 
-- Scanned PDFs are not supported by the current PDF text extraction path.
-- Image OCR is optional and requires the OCR dependencies to be installed.
-- The CRM dataset is synthetic; a production CRM integration is not included.
-- Email delivery is not integrated. Approval and “Mark as Sent” update application state only.
-- The application is intended as a take-home/demo project and has not been presented as a production deployment.
+Four priority-tier cases were classified as low instead of the expected medium priority. The corresponding extraction snapshots did not contain sufficient urgency, deadline, commitment, request, opportunity-stage, or budget signals for the priority engine to identify the expected tier.
 
-## Project information
+These results are documented rather than hidden by adjusting the evaluation thresholds.
 
-- **Project:** Kaboom AI — Post-Event Follow-Up Assistant
-- **Take-home problem:** Problem 3.3 — Post-event follow-up drafts
-- **Institution:** COEP Technological University
+The full evaluation report is available at:
 
-## License
+```text
+eval/results/latest.json
+```
 
-No license has been specified for this repository. Contact the repository owner before reusing or distributing the code.
+### Run automated tests
+
+Run the complete pytest suite:
+
+```bash
+pytest
+```
+
+**Latest recorded test result:**
+
+```text
+516 passed, 3 skipped, 5 warnings
+```
+
+The tests cover application setup, API routes, database operations, note ingestion, extraction validation, CRM matching, conversation grouping, draft generation, priority scoring, human review, and CSV export.
+
+## Architecture
+
+Kaboom AI follows a modular Flask-based architecture that separates ingestion, extraction, CRM matching, conversation processing, draft generation, priority calculation, and human review.
+
+![Kaboom AI system architecture](docs/architecture-v2.png)
+
+### End-to-end workflow
+
+```text
+                 Event Notes
+                      |
+           Text / PDF / DOCX / Images
+                      |
+                      v
+             Note Ingestion
+                      |
+             Text Preprocessing
+                      |
+                      v
+          Gemini Information Extraction
+                      |
+             Pydantic Validation
+                      |
+                      v
+               CRM Matching
+                RapidFuzz
+                      |
+             Confidence Evaluation
+                      |
+              +-------+-------+
+              |               |
+          Confident       Uncertain
+              |               |
+              v               v
+        Auto Matching     Human Review
+              |               |
+              +-------+-------+
+                      |
+                      v
+           Conversation Grouping
+                      |
+          Conflict and Context Analysis
+                      |
+                      v
+           Grounded Draft Generation
+                      |
+                      v
+               Priority Engine
+                      |
+                      v
+               Human Review
+                      |
+             Approval / Rejection
+                      |
+                      v
+              CSV Export
+```
+
+SQLite is used to persist events, notes, CRM records, extracted information, conversation groups, follow-up drafts, and review statuses.
+
+### Codebase structure
+
+```text
+kaboom-3.3-coep-642403014/
+│
+├── app.py
+├── backend/
+│   ├── __init__.py
+│   ├── routes/
+│   ├── services/
+│   ├── models/
+│   └── ...
+│
+├── data/
+│   ├── crm_seed.json
+│   └── followup.db
+│
+├── eval/
+│   ├── run_evaluation.py
+│   ├── expected_labels.json
+│   ├── results/
+│   └── README.md
+│
+├── tests/
+│   ├── sample_snapshot.py
+│   └── ...
+│
+├── templates/
+├── static/
+│   ├── css/
+│   └── js/
+│
+├── uploads/
+├── docs/
+│   └── architecture-v2.png
+│
+├── .env.example
+├── .gitignore
+├── pytest.ini
+├── requirements.txt
+└── README.md
+```
+
+### Main modules
+
+| Module                        | Responsibility                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| Application and configuration | Flask application factory, environment configuration, logging, and error handling |
+| Note ingestion                | Text, PDF, DOCX, and image OCR ingestion and preprocessing                        |
+| Information extraction        | Gemini-based structured extraction with Pydantic validation                       |
+| CRM matching                  | Exact, normalized, alias, and fuzzy matching using RapidFuzz                      |
+| Conversation grouping         | Group related notes into customer conversations                                   |
+| Conflict detection            | Identify contradictory information across notes                                   |
+| Draft generation              | Generate grounded follow-up emails using available note and CRM evidence          |
+| Priority engine               | Calculate explainable priority scores and tiers                                   |
+| Human review                  | Review, approve, reject, and manage draft statuses                                |
+| Export                        | Export follow-up drafts and priority information to CSV                           |
+
+### Testing strategy
+
+The project uses **pytest** for automated testing.
+
+The tests are organized around individual application modules and API workflows. They verify both expected behavior and edge cases.
+
+Examples include:
+
+- Valid and invalid note ingestion.
+- Structured extraction validation.
+- Exact and fuzzy CRM matching.
+- Uncertain contact matching and human handoff.
+- Grouping multiple notes into conversations.
+- Detecting contradictory customer information.
+- Preventing unsupported claims in generated drafts.
+- Priority score and explanation validation.
+- Human review and draft status transitions.
+- CSV export behavior.
+
+The evaluation pipeline is separate from the pytest suite. It measures expected outcomes against a selected set of deterministic evaluation cases.
+
+## Assumptions
+
+1. All customer accounts, contacts, opportunities, and event records in the supplied dataset are fictional.
+2. Event notes may contain incomplete information, misspellings, aliases, ambiguous names, and contradictory statements.
+3. A contact is not automatically identified solely because multiple people belong to the same company.
+4. CRM matching confidence determines whether a record can be automatically matched or requires human review.
+5. Multiple notes may belong to the same customer conversation.
+6. Contradictory information must be preserved and surfaced rather than silently resolved.
+7. Follow-up drafts must use only information supported by event notes and available CRM context.
+8. Missing dates, prices, commitments, or customer requests must not be invented.
+9. A generated draft is a suggestion and must be reviewed by a human before it is treated as ready.
+10. The application does not automatically send emails.
+
+## Key design decisions and trade-offs
+
+### 1. Modular Flask architecture
+
+The application separates API routes from business logic using service modules. This makes individual components easier to test, maintain, and extend.
+
+### 2. SQLite instead of an external database
+
+SQLite provides persistent relational storage without requiring additional database infrastructure. It is suitable for the scope of this take-home project.
+
+### 3. Deterministic CRM matching
+
+The system combines exact matching, normalization, aliases, and RapidFuzz similarity scoring.
+
+This approach provides explainable matching decisions without introducing unnecessary vector database infrastructure.
+
+### 4. Human handoff for uncertain matches
+
+The system does not force every note into a CRM contact. Ambiguous matches are flagged for human review to reduce incorrect customer associations.
+
+### 5. Grounded draft generation
+
+Draft generation is constrained by available notes and CRM information. Evidence and validation checks help identify unsupported claims and preserve uncertainty.
+
+### 6. Explainable priority scoring
+
+Priority is calculated using explicit signals such as urgency, commitments, deadlines, opportunity context, and budget information. The system provides reasons behind priority decisions instead of relying on an unexplained model-generated ranking.
+
+### 7. Protection of existing drafts
+
+The backend prevents conversations from being rebuilt when associated drafts already exist. This protects relationships between conversations and drafts.
+
+### 8. Offline evaluation
+
+The evaluation pipeline uses deterministic extraction snapshots instead of making live LLM calls. This makes results reproducible and avoids API cost and response variability during evaluation.
+
+## Synthetic data
+
+The project uses a fictional CRM dataset designed to simulate realistic post-event follow-up scenarios.
+
+The data includes:
+
+- Fictional customer accounts and organizations.
+- Fictional contacts with associated account information.
+- Opportunity and event context.
+- Event notes containing customer interests, requests, commitments, and follow-up requirements.
+- Duplicate names, aliases, spelling variations, incomplete information, and ambiguous references.
+- Contradictory information and cases where no follow-up is required.
+
+The project includes 34 synthetic sample notes and deterministic extraction snapshots used by the evaluation and testing workflows.
+
+The synthetic CRM seed data is maintained in:
+
+```text
+data/crm_seed.json
+```
+
+The sample extraction snapshots are maintained in:
+
+```text
+tests/sample_snapshot.py
+```
+
+These snapshots allow the evaluation pipeline to test downstream modules consistently without depending on live LLM output.
+
+No real customer or personal CRM data is intended to be included in the supplied dataset.
+
+## AI usage notes
+
+### AI tools used
+
+- **Google Gemini API:** Used within the application for structured information extraction and grounded follow-up draft generation.
+- **ChatGPT:** Used for development assistance, debugging, reviewing implementation approaches, test-case discussions, and documentation.
+- **Claude:** Used as an additional coding and problem-solving assistant during development.
+
+AI-generated code and suggestions were reviewed, tested, and adapted to the project's requirements.
+
+### Example of an AI-related issue and how it was caught
+
+During evaluation, four priority-tier cases were classified as low instead of the expected medium priority.
+
+The evaluation report showed that the corresponding deterministic extraction snapshots did not contain enough urgency, deadline, commitment, request, opportunity-stage, or budget signals for the priority engine to assign the expected tier.
+
+This was identified by comparing the actual evaluation results against the expected labels.
+
+Instead of changing the evaluation thresholds just to improve the score, the mismatches were documented as a limitation. This reinforced the importance of validating AI-derived information and making downstream decisions explainable.
+
+## Known limitations and what you would build next
+
+### Known limitations
+
+1. Priority classification depends on the quality and completeness of extracted information.
+2. Ambiguous CRM matches require human intervention.
+3. Gemini-powered extraction and draft generation depend on API availability and model output quality.
+4. The evaluation set is synthetic and does not represent every possible real-world event scenario.
+5. The current application does not integrate with an external email provider, so drafts are not automatically sent.
+6. OCR quality can vary depending on the quality and layout of uploaded images.
+7. The current evaluation uses deterministic extraction snapshots and does not measure live LLM extraction variability.
+
+### Future improvements
+
+1. Expand the evaluation dataset with more ambiguous and contradictory real-world-style cases.
+2. Improve extraction confidence calibration and priority classification.
+3. Add more robust evidence-level validation for generated drafts.
+4. Introduce integrations with external CRM systems.
+5. Add email-provider integration with explicit human approval before sending.
+6. Improve observability with structured logs and per-stage processing metrics.
+7. Add role-based access control and stronger production data security.
+8. Support more document formats and improve OCR handling.
+
+---
+
+**Project:** Kaboom AI — AI Post-Event Follow-Up Assistant  
+**Repository:** https://github.com/NisargWath/kaboom-3.3-coep-642403014
