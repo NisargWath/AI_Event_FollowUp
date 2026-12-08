@@ -202,3 +202,163 @@ def refresh_event(conn, event_id: int) -> dict:
         "skipped_notes": skipped,
         "conversations": conversations,
     }
+
+
+
+def sync_event(conn, event_id: int) -> dict:
+    """Incrementally sync conversations while preserving existing IDs and drafts."""
+    note_service.get_event(conn, event_id)
+
+    usable, skipped = _load_notes(conn, event_id)
+    if not usable:
+        conversations = list_conversations(conn, event_id)
+        return {
+            "event_id": event_id,
+            "count": len(conversations),
+            "created": 0,
+            "updated": 0,
+            "skipped_notes": skipped,
+            "conversations": conversations,
+        }
+
+    built = build_conversations(usable)
+
+    existing_rows = conn.execute(
+        "SELECT * FROM conversations WHERE event_id = ? ORDER BY id",
+        (event_id,),
+    ).fetchall()
+
+    # Find which notes currently belong to each existing conversation.
+    existing_members = {}
+    for row in existing_rows:
+        members = conn.execute(
+            "SELECT id FROM event_notes WHERE conversation_id = ? AND event_id = ?",
+            (row["id"], event_id),
+        ).fetchall()
+        existing_members[row["id"]] = {member["id"] for member in members}
+
+    # Match existing conversations to newly built groups by overlapping notes.
+    # Every old conversation must map to exactly one new group.
+    group_to_existing = {}
+    existing_to_group = {}
+
+    for row in existing_rows:
+        old_note_ids = existing_members[row["id"]]
+
+        if not old_note_ids:
+            raise ApiError(
+                "An existing conversation has no linked notes. Manual review is required.",
+                409,
+            )
+
+        overlapping = [
+            index
+            for index, conv in enumerate(built)
+            if old_note_ids.intersection(conv["note_ids"])
+        ]
+
+        if len(overlapping) != 1:
+            raise ApiError(
+                "Existing conversation grouping has changed. "
+                "Manual review is required before synchronization.",
+                409,
+            )
+
+        group_index = overlapping[0]
+        new_note_ids = set(built[group_index]["note_ids"])
+
+        # Never silently remove an old note from an existing conversation.
+        if not old_note_ids.issubset(new_note_ids):
+            raise ApiError(
+                "An existing conversation would be split or lose notes. "
+                "Manual review is required.",
+                409,
+            )
+
+        if group_index in group_to_existing:
+            raise ApiError(
+                "Multiple existing conversations would be merged. "
+                "Manual review is required.",
+                409,
+            )
+
+        group_to_existing[group_index] = row
+        existing_to_group[row["id"]] = group_index
+
+    created = 0
+    updated = 0
+
+    # All grouping checks are complete before any database changes.
+    with conn:
+        for index, conv in enumerate(built):
+            existing = group_to_existing.get(index)
+
+            if existing is not None:
+                conn.execute(
+                    """
+                    UPDATE conversations
+                    SET contact_id = ?,
+                        account_id = ?,
+                        topic = ?,
+                        followup_required = ?,
+                        has_conflict = ?,
+                        needs_human_review = ?,
+                        facts_json = ?
+                    WHERE id = ? AND event_id = ?
+                    """,
+                    (
+                        conv["contact_id"],
+                        conv["account_id"],
+                        conv["topic"],
+                        int(conv["followup_required"]),
+                        int(conv["has_conflict"]),
+                        int(conv["needs_human_review"]),
+                        json.dumps(conv["facts"]),
+                        existing["id"],
+                        event_id,
+                    ),
+                )
+                conversation_id = existing["id"]
+                updated += 1
+
+            else:
+                cur = conn.execute(
+                    """
+                    INSERT INTO conversations
+                    (event_id, contact_id, account_id, topic, followup_required,
+                     has_conflict, needs_human_review, facts_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        event_id,
+                        conv["contact_id"],
+                        conv["account_id"],
+                        conv["topic"],
+                        int(conv["followup_required"]),
+                        int(conv["has_conflict"]),
+                        int(conv["needs_human_review"]),
+                        json.dumps(conv["facts"]),
+                    ),
+                )
+                conversation_id = cur.lastrowid
+                created += 1
+
+            marks = ",".join("?" for _ in conv["note_ids"])
+            conn.execute(
+                f"""
+                UPDATE event_notes
+                SET conversation_id = ?
+                WHERE event_id = ? AND id IN ({marks})
+                """,
+                [conversation_id, event_id, *conv["note_ids"]],
+            )
+    conversations = list_conversations(conn, event_id)
+
+    return {
+        "event_id": event_id,
+        "count": len(conversations),
+        "created": created,
+        "updated": updated,
+        "skipped_notes": skipped,
+        "conversations": conversations,
+    }

@@ -27,7 +27,7 @@ class Config:
     DEBUG = ENVIRONMENT == "development"
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret")
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
-
+    AUTO_PROCESS_NOTES = True
     # Gemini
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")

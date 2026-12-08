@@ -12,6 +12,7 @@ def app(tmp_path):
         {
             "TESTING": True,
             "GEMINI_API_KEY": "",
+            "AUTO_PROCESS_NOTES": False,
             "UPLOAD_FOLDER": str(tmp_path / "uploads"),
             "DATABASE_PATH": str(tmp_path / "test.db"),
         }
