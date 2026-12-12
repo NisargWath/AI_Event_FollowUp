@@ -284,3 +284,35 @@ def confirm_match(
     result["resolution"] = resolution
     result["rebuild_required"] = True
     return result
+
+
+def search_contacts(conn, query: str, limit: int = 20) -> list[dict]:
+    """Search CRM contacts by name, email, or company."""
+    if not isinstance(query, str) or len(query.strip()) < 2:
+        raise ApiError("Search query must contain at least 2 characters.")
+
+    query = query.strip().lower()
+    search_term = f"%{query}%"
+
+    rows = conn.execute(
+        """
+        SELECT
+            c.id AS contact_id,
+            c.full_name AS contact_name,
+            c.email,
+            c.job_title,
+            a.id AS account_id,
+            a.name AS account_name
+        FROM contacts c
+        LEFT JOIN accounts a ON a.id = c.account_id
+        WHERE
+            LOWER(COALESCE(c.full_name, '')) LIKE ?
+            OR LOWER(COALESCE(c.email, '')) LIKE ?
+            OR LOWER(COALESCE(a.name, '')) LIKE ?
+        ORDER BY c.full_name
+        LIMIT ?
+        """,
+        (search_term, search_term, search_term, limit),
+    ).fetchall()
+
+    return [dict(row) for row in rows]

@@ -67,3 +67,18 @@ def confirm_match(note_id):
         )
 
     return jsonify(result), 200
+
+
+@matching_bp.get("/api/crm/contacts")
+def search_contacts():
+    query = request.args.get("q", "")
+
+    results = matching_service.search_contacts(
+        get_db(),
+        query,
+    )
+
+    return jsonify({
+        "count": len(results),
+        "contacts": results,
+    })

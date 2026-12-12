@@ -170,3 +170,71 @@ def test_all_match_methods_can_be_stored(client, seeded, install_gemini, extract
     _, (note_id,) = prepare(client, install_gemini, extraction_json, [(person, company)])
     body = client.post(f"/api/notes/{note_id}/match").get_json()
     assert body["match_method"] == method
+
+
+def test_search_contacts_by_name(client, seeded):
+    response = client.get("/api/crm/contacts?q=priya")
+
+    assert response.status_code == 200
+    body = response.get_json()
+
+    assert body["count"] == 2
+    names = {contact["contact_name"] for contact in body["contacts"]}
+    assert names == {"Priya Shah", "Priya Sheth"}
+
+
+def test_search_contacts_by_email(client, seeded):
+    response = client.get(
+        "/api/crm/contacts?q=priya.shah@northwind-logistics.example"
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+
+    assert body["count"] == 1
+    contact = body["contacts"][0]
+
+    assert contact["contact_name"] == "Priya Shah"
+    assert contact["email"] == "priya.shah@northwind-logistics.example"
+
+
+def test_search_contacts_by_company(client, seeded):
+    response = client.get("/api/crm/contacts?q=northwind")
+
+    assert response.status_code == 200
+    body = response.get_json()
+
+    assert body["count"] == 3
+    assert all(
+        contact["account_name"] == "Northwind Logistics Pvt Ltd"
+        for contact in body["contacts"]
+    )
+
+
+def test_search_handles_duplicate_contact_names(client, seeded):
+    response = client.get("/api/crm/contacts?q=rahul mehta")
+
+    assert response.status_code == 200
+    body = response.get_json()
+
+    assert body["count"] == 2
+
+    companies = {
+        contact["account_name"]
+        for contact in body["contacts"]
+    }
+
+    assert companies == {
+        "Northwind Logistics Pvt Ltd",
+        "Cobalt Fintech Solutions",
+    }
+
+
+def test_search_returns_empty_results_for_unknown_contact(client, seeded):
+    response = client.get("/api/crm/contacts?q=nonexistentperson")
+
+    assert response.status_code == 200
+    body = response.get_json()
+
+    assert body["count"] == 0
+    assert body["contacts"] == []
