@@ -3,7 +3,7 @@ import pkgutil
 from pathlib import Path
 
 from flask import Blueprint, Flask
-
+from .auth import auth_bp, register_authentication
 from . import db
 from . import routes as routes_package
 from .config import BASE_DIR, Config
@@ -28,6 +28,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         static_folder=str(BASE_DIR / "static"),
     )
     app.config.from_object(Config)
+
+
+
+
     if test_config:
         app.config.update(test_config)
 
@@ -48,6 +52,9 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     register_error_handlers(app)
     register_blueprints(app)
+
+    app.register_blueprint(auth_bp)
+    register_authentication(app)
 
     app.logger.info("%s v%s started", app.config["APP_NAME"], app.config["APP_VERSION"])
     return app

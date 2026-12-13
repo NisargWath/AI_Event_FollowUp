@@ -23,25 +23,37 @@ class Config:
     APP_NAME = "AI Post-Event Follow-Up Assistant"
     APP_VERSION = "0.1.0"
 
+
     ENVIRONMENT = os.getenv("FLASK_ENV", "development")
     DEBUG = ENVIRONMENT == "development"
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret")
+
+    SECRET_KEY = os.getenv("SECRET_KEY")
+    DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
+    DEMO_AUTH_ENABLED = bool(DEMO_PASSWORD) and ENVIRONMENT == "production"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = ENVIRONMENT == "production"
+    PERMANENT_SESSION_LIFETIME = 60 * 60 * 8  # 8 hours
+
+    if not SECRET_KEY:
+        if ENVIRONMENT == "development":
+            SECRET_KEY = "dev-only-secret"
+        else:
+            raise RuntimeError("SECRET_KEY must be set in production.")
+
+
+
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
     AUTO_PROCESS_NOTES = True
+    # Gemini
+    # Gemini
     # Gemini
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))
     GEMINI_MAX_ATTEMPTS = int(os.getenv("GEMINI_MAX_ATTEMPTS", "3"))
-    # Free tiers allow only a few requests per minute. Set GEMINI_MIN_INTERVAL_SECONDS
-    # (for example 4.5 for a 15-per-minute limit) so batches stay under it.
     GEMINI_MIN_INTERVAL_SECONDS = float(os.getenv("GEMINI_MIN_INTERVAL_SECONDS", "0"))
     GEMINI_MAX_RETRY_WAIT_SECONDS = float(os.getenv("GEMINI_MAX_RETRY_WAIT_SECONDS", "70"))
-    # Free tiers allow only a few requests per minute. Set GEMINI_MIN_INTERVAL_SECONDS
-    # (for example 4.5 for a 15-per-minute limit) so batches stay under it.
-    GEMINI_MIN_INTERVAL_SECONDS = float(os.getenv("GEMINI_MIN_INTERVAL_SECONDS", "0"))
-    GEMINI_MAX_RETRY_WAIT_SECONDS = float(os.getenv("GEMINI_MAX_RETRY_WAIT_SECONDS", "70"))
-    # Unset by default: leave the model at its recommended default temperature.
     GEMINI_TEMPERATURE = _optional_float("GEMINI_TEMPERATURE")
 
     # Storage
