@@ -1,8 +1,9 @@
- AI Post-Event Follow-Up Assistant
+
+```markdown
+# AI Post-Event Follow-Up Assistant
 
 - **Name:** Nisarg Wath
 - **College and Roll Number:** COEP Technological University — 642403014
-
 
 ## Demo video
 
@@ -21,8 +22,8 @@ The demo provides a detailed walkthrough of the complete application workflow, f
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/NisargWath/kaboom-3.3-coep-642403014.git
-cd kaboom-3.3-coep-642403014
+git clone [https://github.com/NisargWath/AI_Event_FollowUp.git](https://github.com/NisargWath/AI_Event_FollowUp.git)
+cd AI_Event_FollowUp
 ```
 
 ### 2. Create and activate a virtual environment
@@ -68,7 +69,7 @@ python app.py
 Open the application at:
 
 ```text
-http://127.0.0.1:5000
+[http://127.0.0.1:5000](http://127.0.0.1:5000)
 ```
 
 ## How to run the demo
@@ -146,9 +147,9 @@ The tests cover application setup, API routes, database operations, note ingesti
 
 ## Architecture
 
-Kaboom AI follows a modular Flask-based architecture that separates ingestion, extraction, CRM matching, conversation processing, draft generation, priority calculation, and human review.
+AI Post-Event Follow-Up Assistant follows a modular Flask-based architecture that separates ingestion, extraction, CRM matching, conversation processing, draft generation, priority calculation, and human review.
 
-![Kaboom AI system architecture](docs/architecture-v2.png)
+![AI Post-Event Follow-Up Assistant system architecture](docs/architecture-v2.png)
 
 ### End-to-end workflow
 
@@ -207,7 +208,7 @@ SQLite is used to persist events, notes, CRM records, extracted information, con
 ### Codebase structure
 
 ```text
-kaboom-3.3-coep-642403014/
+AI_Event_FollowUp/
 │
 ├── app.py
 ├── backend/
@@ -408,5 +409,7 @@ Instead of changing the evaluation thresholds just to improve the score, the mis
 
 ---
 
-**Project:** Kaboom AI — AI Post-Event Follow-Up Assistant  
-**Repository:** https://github.com/NisargWath/kaboom-3.3-coep-642403014
+**Project:** AI Post-Event Follow-Up Assistant  
+**Repository:** https://github.com/NisargWath/AI_Event_FollowUp
+
+```
