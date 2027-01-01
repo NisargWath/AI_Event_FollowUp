@@ -1,8 +1,8 @@
-# Kaboom AI Take-Home: 3.3 — AI Post-Event Follow-Up Assistant
+ AI Post-Event Follow-Up Assistant
 
 - **Name:** Nisarg Wath
 - **College and Roll Number:** COEP Technological University — 642403014
-- **Problem:** 3.3 — AI Post-Event Follow-Up Assistant
+
 
 ## Demo video
 
